@@ -16,9 +16,6 @@ own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
    unchanged (GPL 2 or later), so fixes copy straight across.
    `src/fpuhost/`, `src/FPUBRIDG.h` and `src/FPUGLUE.h` connect it to Mini
    vMac's CPU. It runs as a 68881 and needs x86-64.
-   Note: basilisk68k's `fpuop_trapcc` takes the condition from the opcode, not
-   the extension word; `FPUGLUE.h` works around it here. Not checked in
-   basilisk68k itself.
 2. **Real-world checks:** open items (see Test state):
    - Speed: it starts at 16x (`WantInitSpeedValue` 4, `src/cfg/CNFUDOSG.h`),
      far too fast for games. Ctrl+S then Z gives 1x. Changing the default is
@@ -62,7 +59,7 @@ Test programs, on System 6.0.8:
 
 - `cputest` to `cputest6` fail only on: 030/040/060 features (`PMOVE`, `CACR`
   ED), `CALLM`/`RTM` (valid on a 68020), M bit, T0 trace.
-- `fputest2` to `fputest7` fail only on `fputest5` check 37 (how 2^-140 is
+- `fputest2` to `fputest8` fail only on `fputest5` check 37 (how 2^-140 is
   stored), as basilisk68k does.
 - No memory or undefined-behaviour reports.
 - The tests were written for basilisk68k on a 68030/040; FS-UAE decides what a

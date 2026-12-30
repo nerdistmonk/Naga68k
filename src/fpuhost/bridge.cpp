@@ -31,9 +31,9 @@ void FPU_Bcc(uint32_t opcode, uint32_t pc, uint32_t disp)
 	fpuop_bcc(opcode, pc, disp);
 }
 
-void FPU_Trapcc(uint32_t opcode, uint32_t oldpc)
+void FPU_Trapcc(uint32_t opcode, uint32_t oldpc, uint32_t extra)
 {
-	fpuop_trapcc(opcode, oldpc);
+	fpuop_trapcc(opcode, oldpc, extra);
 }
 
 void FPU_Save(uint32_t opcode) { fpuop_save(opcode); }

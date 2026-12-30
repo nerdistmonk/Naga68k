@@ -21,7 +21,7 @@ void FPU_Arithmetic(uint32_t opcode, uint32_t extra);
 void FPU_Scc(uint32_t opcode, uint32_t extra);
 void FPU_DBcc(uint32_t opcode, uint32_t extra);
 void FPU_Bcc(uint32_t opcode, uint32_t pc, uint32_t disp);
-void FPU_Trapcc(uint32_t opcode, uint32_t oldpc);
+void FPU_Trapcc(uint32_t opcode, uint32_t oldpc, uint32_t extra);
 void FPU_Save(uint32_t opcode);
 void FPU_Restore(uint32_t opcode);
 

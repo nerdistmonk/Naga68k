@@ -86,15 +86,14 @@ LOCALIPROC DoCodeFPU_Trapcc(void)
 		DoCodeFdefault();
 	} else {
 		CPTR oldpc = m68k_getpc();
-		ui4r condition = CPU_NextWord() & 0x3F;
+		ui4r condition = CPU_NextWord();
 
 		if (2 == thereg) {
 			(void) nextiword();
 		} else if (3 == thereg) {
 			(void) nextilong();
 		}
-		/* fpuop_trapcc takes the condition from the opcode's low bits */
-		FPU_Trapcc((opcode & ~0x3F) | condition, oldpc);
+		FPU_Trapcc(opcode, oldpc, condition);
 	}
 }
 
