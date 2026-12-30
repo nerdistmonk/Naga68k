@@ -18,10 +18,12 @@ own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
    or later, this project GPL 2 only. The FPU is a 68881 here.
 2. **Real-world checks:** System 4.3, Through the Looking Glass (needs System 5
    or older), System 7, sound, speed.
-3. **Frontend in `sdl/`:** window, input, sound and settings window, adapted
-   from basilisk68k.
-4. **RAM size, screen size and depth** as settings (fixed at build time now).
-5. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
+3. **basilisk68k's GUI, with all settings changeable:** window, input, sound and
+   settings window in `sdl/`, adapted from basilisk68k. Mac model, RAM size,
+   screen size and depth change without recompiling (fixed at build time now).
+   Keep Mini vMac's 68020 models (Mac II and IIx), so there is only one CPU to
+   maintain. A real IIx has a 68030; Mini vMac runs it on the 68020.
+4. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
    networking. Mini vMac's "extension" mechanism (`src/GLOBGLUE.c`) is the
    likely way in. Neither is proven.
 
