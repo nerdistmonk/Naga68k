@@ -81,6 +81,7 @@ Nothing outside the repositories survives a session.
     cmake -S . -B build -DCMAKE_PREFIX_PATH=/opt/sdl3 && cmake --build build
     ROM=MacII.ROM DISK=startup.img claude/run.sh cputest cputest2
 
+- `./build_release` makes a clean release build in `build/release/`.
 - Checked build: add `-DCMAKE_BUILD_TYPE=Debug`
   `-DCMAKE_C_FLAGS="-g -O1 -fsanitize=address,undefined"`
   `-DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"`, then run the tests
