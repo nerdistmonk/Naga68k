@@ -1911,6 +1911,22 @@ LOCALPROC InitNextTime(void)
 }
 
 LOCALVAR ui5b NewMacDateInSeconds;
+LOCALVAR ui5b MacDateBase; /* Mac date when SDL_GetTicks() was 0 */
+
+/* the Mac keeps local time, in seconds since 1 January 1904 */
+LOCALFUNC ui5b HostMacDate(void)
+{
+	SDL_Time now;
+	SDL_DateTime local;
+
+	if (! SDL_GetCurrentTime(&now)
+		|| ! SDL_TimeToDateTime(now, &local, true))
+	{
+		return 0;
+	}
+	return (ui5b)(SDL_NS_TO_SECONDS(now) + local.utc_offset
+		+ 2082844800); /* 1904 to 1970 */
+}
 
 LOCALFUNC blnr UpdateTrueEmulatedTime(void)
 {
@@ -1927,8 +1943,7 @@ LOCALFUNC blnr UpdateTrueEmulatedTime(void)
 	LatestTime = SDL_GetTicks();
 	if (LatestTime != LastTime) {
 
-		NewMacDateInSeconds = LatestTime / 1000;
-			/* no date and time api in SDL */
+		NewMacDateInSeconds = MacDateBase + LatestTime / 1000;
 
 		LastTime = LatestTime;
 		TimeDiff = (LatestTime - NextIntTime);
@@ -2013,7 +2028,8 @@ LOCALFUNC blnr InitLocationDat(void)
 #if 0 != SDL_MAJOR_VERSION
 	LastTime = SDL_GetTicks();
 	InitNextTime();
-	NewMacDateInSeconds = LastTime / 1000;
+	MacDateBase = HostMacDate() - LastTime / 1000;
+	NewMacDateInSeconds = MacDateBase + LastTime / 1000;
 	CurMacDateInSeconds = NewMacDateInSeconds;
 #endif
 

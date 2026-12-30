@@ -322,7 +322,7 @@ GLOBALPROC RTC_Interrupt(void)
 	ui5b DateDelta = NewRealDate - LastRealDate;
 
 	if (DateDelta != 0) {
-		Seconds = (RTC.Seconds_1[3] << 24) + (RTC.Seconds_1[2] << 16)
+		Seconds = ((ui5b)RTC.Seconds_1[3] << 24) + (RTC.Seconds_1[2] << 16)
 			+ (RTC.Seconds_1[1] << 8) + RTC.Seconds_1[0];
 		Seconds += DateDelta;
 		RTC.Seconds_1[0] = Seconds & 0xFF;

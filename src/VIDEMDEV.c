@@ -275,7 +275,11 @@ GLOBALFUNC blnr Vid_Init(void)
 	PatchAWord(0x0003); /* catDisplay */
 	PatchAWord(0x0001); /* typVideo */
 	PatchAWord(0x0001); /* drSwApple */
-	PatchAWord(0x0001); /* drHwTFB */
+	/*
+		Not drHwTFB (1), Apple's Macintosh II video card: System 4.3
+		would then drive that card's registers, which ours does not have.
+	*/
+	PatchAWord(0x00FF); /* drHw */
 
 	PatchAReservedOSLstEntry(pTo_VideoName, 0x02 /* sRsrcName */);
 	/*
