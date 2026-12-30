@@ -7,9 +7,9 @@ OUT = os.environ['OUT']
 # Icon positions in the zoomed "Tests" window at 1280x960.
 ICONS = {'cputest': (196, 170), 'cputest2': (324, 170), 'cputest3': (452, 170),
          'cputest4': (580, 170), 'cputest5': (708, 170), 'cputest6': (68, 298),
-         'fputest2': (196, 298), 'fputest3': (324, 298), 'fputest4': (452, 298),
-         'fputest5': (580, 298), 'fputest6': (708, 298), 'fputest7': (68, 426),
-         'fputest8': (196, 426)}
+         'cputest7': (196, 298), 'cputest8': (324, 298), 'fputest2': (452, 298),
+         'fputest3': (580, 298), 'fputest4': (708, 298), 'fputest5': (68, 426),
+         'fputest6': (196, 426), 'fputest7': (324, 426), 'fputest8': (452, 426)}
 pid = subprocess.check_output(['pgrep', '-u', 'macemutest', '-x', 'naga68k']).split()[0].decode()
 
 def x(*args):

@@ -57,7 +57,7 @@ Real-world checks:
 
 Test programs, on System 6.0.8:
 
-- `cputest` to `cputest6` fail only on: 030/040/060 features (`PMOVE`, `CACR`
+- `cputest` to `cputest7` fail only on: 030/040/060 features (`PMOVE`, `CACR`
   ED), `CALLM`/`RTM` (valid on a 68020), M bit, T0 trace.
 - `fputest2` to `fputest8` fail only on `fputest5` check 37 (how 2^-140 is
   stored), as basilisk68k does.

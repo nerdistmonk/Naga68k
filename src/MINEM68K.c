@@ -5843,7 +5843,8 @@ LOCALINLINEFUNC ui5r DecodeGetSrcGetDstValueSetZ(void)
 {
 	WillSetZFLG();
 
-	return DecodeGetSrcSetDstValue();
+	/* BTST only reads: immediate data has no read-and-write-back form */
+	return DecodeGetSrcGetDstValue();
 }
 
 LOCALIPROC DoCodeBTstB(void)
