@@ -276,7 +276,8 @@ LOCALFUNC blnr CheckValidAddrMode(WorkR *p,
 		case 1:
 			CurAMd = GetAMdRegSz(p);
 			CurArgDat = r + 8;
-			IsOk = CheckInSet(v, kAddrValidMaskAny);
+			IsOk = p->opsize != 1 /* no byte access to An */
+				&& CheckInSet(v, kAddrValidMaskAny);
 			break;
 		case 2:
 			CurAMd = GetAMdIndirectSz(p);
@@ -678,6 +679,8 @@ LOCALPROCUSEDONCE DeCode0(WorkR *p)
 						p->Cycles = (4 * kCycleScale + RdAvgXtraCyc);
 						p->Cycles += OpEACalcCyc(p, mode(p), reg(p));
 #endif
+					} else {
+						p->MainClass = kIKindIllegal;
 					}
 				} else {
 					if (CheckDataAltAddrMode(p)) {
@@ -734,6 +737,8 @@ LOCALPROCUSEDONCE DeCode0(WorkR *p)
 						p->Cycles +=
 							OpEACalcCyc(p, mode(p), reg(p));
 #endif
+					} else {
+						p->MainClass = kIKindIllegal;
 					}
 				} else {
 					if (CheckDataAltAddrMode(p)) {
@@ -785,19 +790,24 @@ LOCALPROCUSEDONCE DeCode0(WorkR *p)
 						break;
 				}
 				p->DecOp.y.v[0].ArgDat = p->opsize;
-				if ((mode(p) == 7) && (reg(p) == 4)) {
+				if ((mode(p) == 7) && (reg(p) == 4) && (p->opsize != 1)) {
 					/* CAS2 00001ss011111100 */
 					p->MainClass = kIKindCAS2;
 				} else {
 					/* CAS 00001ss011mmmrrr */
-					if (CheckDataAltAddrMode(p)) {
+					if (CheckAltMemAddrMode(p)) {
 						p->MainClass = kIKindCAS;
 					}
 				}
 			} else
 			if (rg9(p) == 3) {
 				/* CALLM or RTM 0000011011mmmrrr */
-				p->MainClass = kIKindCallMorRtm;
+				/* RTM takes a register, CALLM a control address */
+				if ((mode(p) != 3) && (mode(p) != 4)
+					&& ((mode(p) != 7) || (reg(p) <= 3)))
+				{
+					p->MainClass = kIKindCallMorRtm;
+				}
 			} else
 #endif
 			{
@@ -1952,7 +1962,7 @@ LOCALPROCUSEDONCE DeCode5(WorkR *p)
 			}
 		} else {
 #if Use68020
-			if ((mode(p) == 7) && (reg(p) >= 2)) {
+			if ((mode(p) == 7) && (reg(p) >= 2) && (reg(p) <= 4)) {
 				/* TRAPcc 0101cccc11111sss */
 				p->DecOp.y.v[1].ArgDat = reg(p);
 				p->MainClass = kIKindTRAPcc;
