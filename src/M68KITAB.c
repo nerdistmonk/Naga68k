@@ -1565,7 +1565,12 @@ LOCALPROCUSEDONCE DeCode4(WorkR *p)
 					/* Tst 01001010ssmmmrrr */
 					FindOpSizeFromb76(p);
 					if (b76(p) == 0) {
+						/* the 68020 also tests PC-relative and immediate bytes */
+#if Use68020
+						if (CheckDataAddrMode(p)) {
+#else
 						if (CheckDataAltAddrMode(p)) {
+#endif
 #if WantCycByPriOp
 							p->Cycles =
 								(4 * kCycleScale + RdAvgXtraCyc);
