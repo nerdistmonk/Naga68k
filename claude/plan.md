@@ -65,8 +65,13 @@ Test programs, on System 6.0.8:
 - The tests were written for basilisk68k on a 68030/040; FS-UAE decides what a
   68020 should do.
 - To compare the CPU against FS-UAE's (needs `fs-uae-main.tar.bz2` from
-  MonkDevKit): `FSUAE=fs-uae-main.tar.bz2 claude/fsuae/run.sh`. Only its
-  "Default" test set is run.
+  MonkDevKit): `FSUAE=fs-uae-main.tar.bz2 claude/fsuae/run.sh`. Other test
+  sets: `PRESETS="BASIC EXTSRC EXTDST AE ODDSTK"`. `EXTSRC` and `EXTDST`
+  match. `BASIC` adds only M bit and T0 trace differences. `AE` and `ODDSTK`
+  differ in address-error details: frame contents, the PC after `DBcc`/`JMP`,
+  and `BSR`/`JSR` to an odd address still push the return address. Only a
+  crashing program would see these. Interrupt, FPU and odd-vector sets are not
+  set up.
 
 ## Set up a new session
 

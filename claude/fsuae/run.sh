@@ -1,7 +1,8 @@
 #!/bin/sh
-# FSUAE=fs-uae-main.tar.bz2 claude/fsuae/run.sh [work dir]
+# FSUAE=fs-uae-main.tar.bz2 [PRESETS="Default BASIC ..."] claude/fsuae/run.sh [work dir]
 # Compares Naga68k's 68020 with FS-UAE's: first which opcodes each accepts,
 # then the result of every test FS-UAE's cputest generator makes for it.
+# PRESETS names test sets in cputestgen.ini (default: Default).
 # The archive is in nerdistmonk/MonkDevKit. Takes several minutes.
 # Each NAGA line is a kind of difference: instruction, what differs, how often,
 # and one example.
@@ -23,7 +24,6 @@ cd "$W"
 patch -p1 -s <"$K/fsuae.patch"
 mkdir tg tg/run
 cp "$K"/naga* "$K"/compat.h "$K"/shim.cpp "$K"/decode.c "$K"/illcmp.cpp tg/
-cp "$K/cputestgen.ini" tg/run/
 
 # Exceptions must land at 0x00D00000 + 4 * vector, where naga_cpu.c looks.
 sed -e 's/get_long(4 \* 3 + V_regs.vbr)/0x00D00000 + 4 * 3/' \
@@ -62,7 +62,18 @@ ld -r naga_cpu.n itab.n stubs.n -o naga_all.o
 objcopy --keep-global-symbol=naga_run naga_all.o
 g++ ./*.o -lz -o cputestgen
 cd run
-mkdir data
-../cputestgen >out.log 2>&1
-rm -rf data
-grep '^NAGA' out.log
+for p in ${PRESETS:-Default}; do
+	echo "== $p"
+	sed "/^\[test=$p\]/,/^enabled/s/^enabled=0/enabled=1/" \
+		"$K/cputestgen.ini" >cputestgen.ini
+	grep -q '^enabled=1' cputestgen.ini || {
+		echo "no test set named $p in cputestgen.ini"
+		exit 1
+	}
+	rm -rf data
+	mkdir data
+	rc=0
+	../cputestgen >"out-$p.log" 2>&1 || rc=$?
+	rm -rf data
+	grep '^NAGA' "out-$p.log" || echo "no result, exit $rc: see $PWD/out-$p.log"
+done
