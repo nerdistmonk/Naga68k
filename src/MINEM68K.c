@@ -6731,6 +6731,7 @@ LOCALIPROC DoCodeRte(void)
 				default:
 					ReportAbnormalID(0x010C,
 						"unknown rte stack frame format");
+					m68k_setpc(insn); /* stack the RTE's address */
 					Exception(14);
 					return;
 					break;
