@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
-project(naga68k C)
+project(naga68k C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
 
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
@@ -16,4 +18,12 @@ target_include_directories(naga68k PRIVATE src src/cfg)
 target_compile_options(naga68k PRIVATE -Wall -Wextra -Wshadow -Wduplicated-cond
   -Wduplicated-branches -Wlogical-op -Wmissing-prototypes -Wundef
   -Wstrict-prototypes)
-target_link_libraries(naga68k PRIVATE SDL3::SDL3)
+
+# basilisk68k's FPU (src/fpu, unchanged), built with the flags it expects
+add_library(fpu STATIC src/fpu/fpu_ieee.cpp src/fpuhost/bridge.cpp)
+target_include_directories(fpu PRIVATE src/fpuhost src)
+target_compile_definitions(fpu PRIVATE FPU_IEEE X86_64_ASSEMBLY)
+target_compile_options(fpu PRIVATE -fwrapv -Wall -Wextra -Wshadow
+  -Wduplicated-cond -Wduplicated-branches -Wlogical-op -Wundef)
+
+target_link_libraries(naga68k PRIVATE fpu m SDL3::SDL3)

@@ -27,7 +27,7 @@
 	at the cost of being 2 to 3 times slower.
 
 	FPU Emulation added 9/12/2009 by Ross Martin
-		(this code now located in "FPCPEMDV.h")
+		(since replaced by basilisk68k's, in "fpu/", see "FPUGLUE.h")
 */
 
 #include "PICOMMON.h"
@@ -39,6 +39,7 @@
 #endif
 
 #include "MINEM68K.h"
+#include "FPUBRIDG.h"
 
 /*
 	ReportAbnormalID unused 0x0123 - 0x01FF
@@ -8071,7 +8072,7 @@ LOCALIPROC DoBitField(void)
 }
 #endif
 
-#if EmMMU | EmFPU
+#if EmMMU
 LOCALFUNC blnr DecodeModeRegister(ui5b sz)
 {
 	blnr IsOk;
@@ -8172,7 +8173,7 @@ LOCALFUNC blnr DecodeModeRegister(ui5b sz)
 }
 #endif
 
-#if EmMMU | EmFPU
+#if EmMMU
 LOCALFUNC ui5r GetArgValueL(void)
 {
 	ui5r v;
@@ -8188,7 +8189,7 @@ LOCALFUNC ui5r GetArgValueL(void)
 }
 #endif
 
-#if EmMMU | EmFPU
+#if EmMMU
 LOCALFUNC ui5r GetArgValueW(void)
 {
 	ui5r v;
@@ -8204,7 +8205,7 @@ LOCALFUNC ui5r GetArgValueW(void)
 }
 #endif
 
-#if EmMMU | EmFPU
+#if EmMMU
 LOCALFUNC ui5r GetArgValueB(void)
 {
 	ui5r v;
@@ -8220,7 +8221,7 @@ LOCALFUNC ui5r GetArgValueB(void)
 }
 #endif
 
-#if EmMMU | EmFPU
+#if EmMMU
 LOCALPROC SetArgValueL(ui5r v)
 {
 	if (AKMemory == V_regs.ArgKind) {
@@ -8232,7 +8233,7 @@ LOCALPROC SetArgValueL(ui5r v)
 }
 #endif
 
-#if EmMMU | EmFPU
+#if EmMMU
 LOCALPROC SetArgValueW(ui5r v)
 {
 	if (AKMemory == V_regs.ArgKind) {
@@ -8245,7 +8246,7 @@ LOCALPROC SetArgValueW(ui5r v)
 }
 #endif
 
-#if EmMMU | EmFPU
+#if EmMMU
 LOCALPROC SetArgValueB(ui5r v)
 {
 	if (AKMemory == V_regs.ArgKind) {
@@ -8308,8 +8309,7 @@ LOCALIPROC DoCodeMMU(void)
 
 #if EmFPU
 
-#include "FPMATHEM.h"
-#include "FPCPEMDV.h"
+#include "FPUGLUE.h"
 
 #endif
 
@@ -9004,6 +9004,9 @@ GLOBALPROC m68k_reset(void)
 	V_regs.cacr = 0;
 	V_regs.caar = 0;
 #endif
+#if EmFPU
+	FPU_Reset(V_regs.regs);
+#endif
 #endif
 
 	Em_Exit();
@@ -9026,4 +9029,7 @@ GLOBALPROC MINEM68K_Init(
 #endif
 
 	M68KITAB_setup(regs.disp_table);
+#if EmFPU
+	FPU_Reset(regs.regs);
+#endif
 }

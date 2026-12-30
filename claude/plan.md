@@ -12,10 +12,13 @@ own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
 
 ## Next, in order
 
-1. **FPU.** Replace Mini vMac's (`src/FPMATHEM.h`, `src/FPCPEMDV.h`) with
-   basilisk68k's (`src/uae_cpu/fpu/` in `nerdistmonk/basilisk68k`). Ours is
-   C++ and tied to its CPU core, so it needs an adapter. It is licensed GPL 2
-   or later, this project GPL 2 only. The FPU is a 68881 here.
+1. **FPU: done.** `src/fpu/` is basilisk68k's `src/uae_cpu/fpu/`, copied
+   unchanged (GPL 2 or later), so fixes copy straight across.
+   `src/fpuhost/`, `src/FPUBRIDG.h` and `src/FPUGLUE.h` connect it to Mini
+   vMac's CPU. It runs as a 68881 and needs x86-64.
+   Note: basilisk68k's `fpuop_trapcc` takes the condition from the opcode, not
+   the extension word; `FPUGLUE.h` works around it here. Not checked in
+   basilisk68k itself.
 2. **Real-world checks:** System 4.3, Through the Looking Glass (needs System 5
    or older), System 7, sound, speed.
 3. **basilisk68k's GUI, with all settings changeable:** window, input, sound and
@@ -31,12 +34,11 @@ Left alone unless needed: M bit (master stack), T0 trace, compiler warnings.
 
 ## Test state (2026-12-30, System 6.0.8)
 
-- `cputest` to `cputest6` fail only on: two `FRESTORE NULL` FPU checks,
-  030/040/060 features (`PMOVE`, `CACR` ED), `CALLM`/`RTM` (valid on a 68020),
-  M bit, T0 trace.
-- `fputest2` to `fputest6` fail widely: FPSR exception bits, rounding precision
-  of transcendentals, packed decimal output, infinity and NaN forms.
-- No memory or undefined-behaviour reports in the CPU tests.
+- `cputest` to `cputest6` fail only on: 030/040/060 features (`PMOVE`, `CACR`
+  ED), `CALLM`/`RTM` (valid on a 68020), M bit, T0 trace.
+- `fputest2` to `fputest7` fail only on `fputest5` check 37 (how 2^-140 is
+  stored), as basilisk68k does.
+- No memory or undefined-behaviour reports.
 - The tests were written for basilisk68k on a 68030/040; FS-UAE decides what a
   68020 should do.
 
