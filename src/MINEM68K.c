@@ -7882,6 +7882,7 @@ LOCALIPROC DoBitField(void)
 		: extra;
 	ui3b bfa[5];
 	ui5b offwid;
+	ui5b fulloffset = offset; /* BFFFO counts from the untrimmed offset */
 
 	/* ReportAbnormal("Bit Field operator"); */
 	/* width = ((width - 1) & 0x1f) + 1; */ /* 0 -> 32 */
@@ -7969,7 +7970,7 @@ LOCALIPROC DoBitField(void)
 		case 5: /* BFFFO */
 			{
 				ui5b mask = (ui5b)1 << ((width == 0) ? 31 : (width - 1));
-				ui5r i = offset;
+				ui5r i = fulloffset;
 
 				while ((0 != mask) && (0 == (tmp & mask))) {
 					mask >>= 1;
