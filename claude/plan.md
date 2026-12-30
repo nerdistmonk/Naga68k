@@ -19,8 +19,9 @@ own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
    Note: basilisk68k's `fpuop_trapcc` takes the condition from the opcode, not
    the extension word; `FPUGLUE.h` works around it here. Not checked in
    basilisk68k itself.
-2. **Real-world checks:** System 4.3, Through the Looking Glass (needs System 5
-   or older), System 7, sound, speed.
+2. **Real-world checks:** left to do: Through the Looking Glass (needs System 5
+   or older), sound, speed. Systems and colour switching are done (see Test
+   state).
 3. **basilisk68k's GUI, with all settings changeable:** window, input, sound and
    settings window in `sdl/`, adapted from basilisk68k. Mac model, RAM size,
    screen size and depth change without recompiling (fixed at build time now).
@@ -32,7 +33,21 @@ own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
 
 Left alone unless needed: M bit (master stack), T0 trace, compiler warnings.
 
-## Test state (2026-12-30, System 6.0.8)
+## Test state (2026-12-30)
+
+Real-world checks:
+
+- System 4.3, 5.1, 6.0.8 and 7.5.3 boot and shut down cleanly.
+- Monitors on 7.5.3 switches between black and white, 256 colours and 256
+  grays. 4 and 16 are not offered: the video ROM (`src/VIDEMDEV.c`) declares
+  only 1-bit and the one built-in depth. Step 3 has to allow for that.
+- `paranoia.c` on System 6, with SANE and with the FPU: no failures, serious
+  defects or defects; 1 flaw, as expected.
+- The Mac gets the real local date and time. System 6.0.8 shows 2026 correctly.
+- The video card must not claim to be Apple's (`drHwTFB`): System 4.3 and 5.1
+  then drive hardware that is not emulated, and hang.
+
+Test programs, on System 6.0.8:
 
 - `cputest` to `cputest6` fail only on: 030/040/060 features (`PMOVE`, `CACR`
   ED), `CALLM`/`RTM` (valid on a 68020), M bit, T0 trace.
