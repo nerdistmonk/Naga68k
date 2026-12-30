@@ -19,9 +19,14 @@ own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
    Note: basilisk68k's `fpuop_trapcc` takes the condition from the opcode, not
    the extension word; `FPUGLUE.h` works around it here. Not checked in
    basilisk68k itself.
-2. **Real-world checks:** left to do: Through the Looking Glass (needs System 5
-   or older), sound, speed. Systems and colour switching are done (see Test
-   state).
+2. **Real-world checks:** open items (see Test state):
+   - Speed: it starts at 16x (`WantInitSpeedValue` 4, `src/cfg/CNFUDOSG.h`),
+     far too fast for games. Ctrl+S then Z gives 1x. Changing the default is
+     not yet decided.
+   - Through the Looking Glass: quitting bombs (ID 02 or 10), with Command+Q or
+     its own QUIT. Cause unknown.
+   - Through the Looking Glass: no sound in about 90 seconds of play, though a
+     capture was not confirmed. Not known whether the emulator is at fault.
 3. **basilisk68k's GUI, with all settings changeable:** window, input, sound and
    settings window in `sdl/`, adapted from basilisk68k. Mac model, RAM size,
    screen size and depth change without recompiling (fixed at build time now).
@@ -30,8 +35,9 @@ own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
 4. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
    networking. Mini vMac's "extension" mechanism (`src/GLOBGLUE.c`) is the
    likely way in. Neither is proven.
-
-Left alone unless needed: M bit (master stack), T0 trace, compiler warnings.
+5. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
+6. **M bit (master stack):** not emulated; fails the CPU tests.
+7. **T0 trace:** not emulated; fails the CPU tests.
 
 ## Test state (2026-12-30)
 
@@ -43,6 +49,11 @@ Real-world checks:
   only 1-bit and the one built-in depth. Step 3 has to allow for that.
 - `paranoia.c` on System 6, with SANE and with the FPU: no failures, serious
   defects or defects; 1 flaw, as expected.
+- Through the Looking Glass runs on System 4.1 with Monitors set to 2 colours;
+  in 256 colours the screen is scrambled. Holding the mouse on the score opens
+  its menu.
+- Sound output works: the startup sound and the System 4.1 beep were recorded
+  with `SDL_AUDIO_DRIVER=disk`.
 - The Mac gets the real local date and time. System 6.0.8 shows 2026 correctly.
 - The video card must not claim to be Apple's (`drHwTFB`): System 4.3 and 5.1
   then drive hardware that is not emulated, and hang.
