@@ -1,34 +1,77 @@
 # Naga68k plan
 
-A 24-bit Macintosh II emulator for Linux, cut down from Mini vMac.
+A 24-bit Macintosh II emulator for Linux, cut down from Mini vMac. It is its
+own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
 
 ## Layout
 
-- `src/`: emulator. `src/cfg/` holds the frozen build settings.
-- `sdl/`: the new frontend (empty so far).
-- `claude/`: this plan and test tools.
+- `src/`: emulator. `src/cfg/` holds the frozen build settings (640x480, 256
+  colours, 8MB). `src/drivers/` is driver source, not built.
+- `sdl/`: the new frontend (empty so far; `src/OSGLUSDL.c` is used until then).
+- `claude/`: rules, this plan, tests.
 
-## Open
+## Next, in order
 
-- Replace Mini vMac's FPU with basilisk68k's (needs an adapter).
-- Frontend and settings window in `sdl/`, replacing `src/OSGLUSDL.c`.
-- RAM size, screen size and depth are fixed at build time.
-- CPU: M bit (master stack) and T0 trace are not implemented.
-- Shared folders and Ethernet: none yet.
-- Untested: System 4.3, System 7, Through the Looking Glass, sound, speed.
-- Compiler warnings remain.
+1. **FPU.** Replace Mini vMac's (`src/FPMATHEM.h`, `src/FPCPEMDV.h`) with
+   basilisk68k's (`src/uae_cpu/fpu/` in `nerdistmonk/basilisk68k`). Ours is
+   C++ and tied to its CPU core, so it needs an adapter. It is licensed GPL 2
+   or later, this project GPL 2 only. The FPU is a 68881 here.
+2. **Real-world checks:** System 4.3, Through the Looking Glass (needs System 5
+   or older), System 7, sound, speed.
+3. **Frontend in `sdl/`:** window, input, sound and settings window, adapted
+   from basilisk68k.
+4. **RAM size, screen size and depth** as settings (fixed at build time now).
+5. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
+   networking. Mini vMac's "extension" mechanism (`src/GLOBGLUE.c`) is the
+   likely way in. Neither is proven.
+
+Left alone unless needed: M bit (master stack), T0 trace, compiler warnings.
 
 ## Test state (2026-12-30, System 6.0.8)
 
-`cputest` to `cputest6` fail only on: two FPU checks (`FRESTORE`), 030/040/060
-features, `CALLM`/`RTM` (valid on a 68020), the M bit and T0 trace.
-`fputest2` to `fputest6` fail widely (FPSR bits, rounding, packed decimal).
+- `cputest` to `cputest6` fail only on: two `FRESTORE NULL` FPU checks,
+  030/040/060 features (`PMOVE`, `CACR` ED), `CALLM`/`RTM` (valid on a 68020),
+  M bit, T0 trace.
+- `fputest2` to `fputest6` fail widely: FPSR exception bits, rounding precision
+  of transcendentals, packed decimal output, infinity and NaN forms.
+- No memory or undefined-behaviour reports in the CPU tests.
+- The tests were written for basilisk68k on a 68030/040; FS-UAE decides what a
+  68020 should do.
 
-## Notes
+## Set up a new session
 
-- Build: `cmake -S . -B build && cmake --build build` (needs SDL3).
-- Tests: see the top of `claude/run.sh`.
-- FS-UAE's source (in `nerdistmonk/MonkDevKit`) is the reference for CPU and
-  FPU behaviour.
-- No ROMs or Apple disks in the repository.
-- Never kill the emulator while a Mac is running; shut down inside the Mac.
+Nothing outside the repositories survives a session.
+
+1. Clone `nerdistmonk/Naga68k`, `nerdistmonk/basilisk68k` (FPU source) and
+   `nerdistmonk/MonkDevKit`.
+2. GCC 16.2.0 and GDB into `/opt`: see `gcc-gdb-bin.md` in MonkDevKit.
+3. FS-UAE source: unpack `fs-uae-main.tar.bz2` from MonkDevKit. It is the only
+   reference for CPU and FPU behaviour.
+4. SDL 3.4.22 from `libsdl-org/SDL`, installed to `/opt/sdl3`.
+5. Test packages: `xvfb xdotool imagemagick hfsutils binutils-m68k-linux-gnu`,
+   and a user `macemutest`.
+6. Ask the user to upload: `MacII.ROM`, a System 6.0.8 startup floppy image,
+   and as needed the System 4.3 disks, Through the Looking Glass, *Inside
+   Macintosh* Volume V and *Designing Cards and Drivers*. None of these go in
+   the repository.
+
+## Build and test
+
+    export PATH=/opt/gcc-16.2.0/bin:$PATH
+    export LD_LIBRARY_PATH=/opt/gcc-16.2.0/lib64:/opt/sdl3/lib
+    cmake -S . -B build -DCMAKE_PREFIX_PATH=/opt/sdl3 && cmake --build build
+    ROM=MacII.ROM DISK=startup.img claude/run.sh cputest cputest2
+
+- Checked build: add `-DCMAKE_BUILD_TYPE=Debug`
+  `-DCMAKE_C_FLAGS="-g -O1 -fsanitize=address,undefined"`
+  `-DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"`, then run the tests
+  with `EMU=<that build>/naga68k`.
+- Add `-fanalyzer` for the analyzer pass.
+- `claude/xtest.c` checks the X flag without a ROM (see its header).
+- Run emulators as `macemutest`. Never kill one with a Mac running; shut down
+  inside the Mac.
+
+## Elsewhere
+
+- basilisk68k's `dev` branch still has two early `src/24bit` commits, older
+  than this repository. The user has not said whether to delete the branch.
