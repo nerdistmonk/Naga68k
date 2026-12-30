@@ -6911,28 +6911,22 @@ LOCALIPROC DoCodeLink(void)
 {
 	ui5r dstreg = V_regs.CurDecOpY.v[1].ArgDat;
 	ui5r *dstp = &V_regs.regs[dstreg];
-	CPTR stackp = m68k_areg(7);
+	CPTR stackp = m68k_areg(7) - 4;
 
-	stackp -= 4;
-	m68k_areg(7) = stackp; /* only matters if dstreg == 7 + 8 */
-	put_long(stackp, *dstp);
+	put_long(stackp, *dstp); /* LINK A7 saves A7 as it was */
 	*dstp = stackp;
-	m68k_areg(7) += ui5r_FromSWord(nextiword_nm());
+	m68k_areg(7) = stackp + ui5r_FromSWord(nextiword_nm());
 }
 
 LOCALIPROC DoCodeUnlk(void)
 {
 	ui5r dstreg = V_regs.CurDecOpY.v[1].ArgDat;
 	ui5r *dstp = &V_regs.regs[dstreg];
+	ui5r src = *dstp;
+	ui5r val = get_long(src);
 
-	if (dstreg != 7 + 8) {
-		ui5r src = *dstp;
-		*dstp = get_long(src);
-		m68k_areg(7) = src + 4;
-	} else {
-		/* wouldn't expect this to happen */
-		m68k_areg(7) = get_long(m68k_areg(7)) + 4;
-	}
+	m68k_areg(7) = src + 4;
+	*dstp = val; /* UNLK A7 ends with the value read */
 }
 
 LOCALIPROC DoCodeMoveRUSP(void)
@@ -7781,15 +7775,13 @@ LOCALIPROC DoCodeLinkL(void)
 
 	ui5r dstreg = V_regs.CurDecOpY.v[1].ArgDat;
 	ui5r *dstp = &V_regs.regs[dstreg];
-	CPTR stackp = m68k_areg(7);
+	CPTR stackp = m68k_areg(7) - 4;
 
 	ReportAbnormalID(0x011A, "Link.L");
 
-	stackp -= 4;
-	m68k_areg(7) = stackp; /* only matters if dstreg == 7 + 8 */
-	put_long(stackp, *dstp);
+	put_long(stackp, *dstp); /* LINK A7 saves A7 as it was */
 	*dstp = stackp;
-	m68k_areg(7) += (si5b)nextilong();
+	m68k_areg(7) = stackp + nextilong();
 }
 #endif
 
