@@ -64,6 +64,9 @@ Test programs, on System 6.0.8:
 - No memory or undefined-behaviour reports.
 - The tests were written for basilisk68k on a 68030/040; FS-UAE decides what a
   68020 should do.
+- To compare the CPU against FS-UAE's (needs `fs-uae-main.tar.bz2` from
+  MonkDevKit): `FSUAE=fs-uae-main.tar.bz2 claude/fsuae/run.sh`. Only its
+  "Default" test set is run.
 
 ## Set up a new session
 

@@ -1,0 +1,58 @@
+--- a/gencpu.cpp
++++ b/gencpu.cpp
+@@ -16,7 +16,7 @@
+ * Copyright 1995, 1996, 1997, 1998, 1999, 2000 Bernd Schmidt
+ */
+ 
+-#define CPU_TESTER 0
++#define CPU_TESTER 1
+ 
+ #include "sysconfig.h"
+ #include "sysdeps.h"
+--- a/cputest.cpp
++++ b/cputest.cpp
+@@ -1747,7 +1747,7 @@
+ 	*ccrandp = cand;
+ }
+ 
+-int cctrue(int cc)
++int cctrue_unused(int cc) /* od-unix's m68k.h has cctrue */
+ {
+ 	switch (cc) {
+ 	case 0:  return 1;													/*					T  */
+@@ -4335,6 +4335,8 @@
+ 	return regs.ipl[0];
+ }
+ 
++#include "naga_check.h"
++
+ static void execute_ins(uaecptr endpc, uaecptr targetpc, struct instr *dp, bool fpumode)
+ {
+ 	uae_u16 opc = regs.ir;
+@@ -4653,6 +4655,7 @@
+ 
+ 	testing_active = 0;
+ 
++	naga_end_ssp = regs.s ? regs.regs[15] : regs.isp;
+ 	if (regs.s) {
+ 		regs.regs[15] = regs.usp;
+ 	}
+@@ -6194,6 +6197,7 @@
+  								printf("");
+ 
+ 							// execute test instruction(s)
++							naga_pre();
+ 							execute_ins(pc - endopcodesize, branch_target_pc, dp, fpumode);
+ 
+ 							if (regs.s)
+@@ -6350,6 +6354,10 @@
+ 							}
+ 
+ 							// restore original branch target (This is not part of saved data)
++							MakeSR();
++							if (!skipped) {
++								naga_check(mnemo, opcodesize);
++							}
+ 							noaccesshistory++;
+ 							put_long_test(pc - 4, originalendopcode);
+ 							if (branch_target_swap_mode && !(branch_target_swap_address & 1)) {
