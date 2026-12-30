@@ -1,5 +1,7 @@
 # Naga68k
 
+# Not ready for use, proceed at your own caution.
+
 A 24-bit Macintosh II emulator for Linux, taken from Mini vMac (originally by
 Paul C. Pratt, www.gryphel.com). GPL version 2 only; see `COPYING.txt`.
 
