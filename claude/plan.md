@@ -28,26 +28,79 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
    - Through the Looking Glass: scrambled screen in 256 colours; it runs with
      Monitors set to 2 colours (System 4.1). Not known whether a real Mac does
      the same.
-   - Speed keys (Ctrl+S, then 1 to 7; see Speed): the default is still 16x,
-     far too fast for games. The user has not said whether to change it.
+   - Speed: the default is still 16x, far too fast for games. Decided: Mac II
+     (see GUI); not yet changed.
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.
    - Fortran (Absoft MacFortran 2.4, a Disk Copy image): not yet tried. Check
      that a compiled program gives known answers.
-2. **basilisk68k's GUI, with all settings changeable:** window, input, sound and
-   settings window in `sdl/`, adapted from basilisk68k. Mac model, RAM size,
-   screen size and depth change without recompiling (fixed at build time now).
-   Keep Mini vMac's 68020 models (Mac II and IIx), so there is only one CPU to
-   maintain. A real IIx has a 68030; Mini vMac runs it on the 68020.
-   The video ROM (`src/VIDEMDEV.c`) declares only 1-bit and the one built-in
-   depth, so 4 and 16 colours are not offered.
+2. **basilisk68k's GUI** in `sdl/`: see GUI below. Do not copy the old
+   frontend's design.
 3. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
-   networking. Mini vMac's "extension" mechanism (`src/GLOBGLUE.c`) is the
-   likely way in. Neither is proven.
+   networking, CUPS printing. Mini vMac's "extension" mechanism
+   (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
+   proven.
 4. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
    A normal build shows 23: `OSGLUSDL.c` 12, `MINEM68K.c` 8, `M68KITAB.c` 2,
    `SONYEMDV.c` 1.
+
+## GUI
+
+Like basilisk68k's (`src/SDL/` there): a settings window at startup, settings
+saved between runs. The Mac's resolution is picked there and sent to the Mac;
+the window's size is separate, and resizing it only scales the picture. Colour
+depth is set in the Mac's Monitors control panel. Decided with the user, tab by
+tab (2026-12-31):
+
+Build order:
+
+1. Window and settings window.
+2. Screen resolutions, and 4 and 16 colours (the video ROM, `src/VIDEMDEV.c`,
+   declares only 1-bit and the built-in depth).
+3. RAM sizes.
+4. FileWriter.
+5. Polish: gamepad and the rest.
+
+Remove `src/OSGLUSDL.c` once the new frontend does what it does.
+
+**Menu:** save settings, clear PRAM, quit, help, about.
+
+**Volumes:** disk list with on/off and drag to reorder (6 drives now), Add,
+Create, Remove. The boot tick inserts that disk first. Dropped: floppy tick,
+CD-ROM tick and driver, Add CD Drive. Add Folder is hidden until sharing exists.
+
+**Audio/Video:** start as window or full screen; resolution (basilisk68k's
+list plus 512x342); scale factor, integer scaling, nearest; VSync; renderer
+(OpenGL, Software, Vulkan, falling back if one cannot start); sound output.
+Dropped: extra monitors, refresh rate (stays 60Hz), startup chime (the ROM
+should play its own; not checked), microphone.
+
+**Input:** keycode file; swap Command and Option; never grab the mouse; mouse
+wheel scrolls or moves the cursor; gamepad settings and remapping. The Control
+key goes to the Mac: Mini vMac's control mode is removed, its functions moving
+to the settings window and hotkeys.
+
+**Ports:** modem and printer port (None or FileWriter) and the FileWriter
+folder. Hidden until built: Ethernet, tunnelling, port forwarding, real serial
+ports, CUPS. Dropped: scanner, GDB server.
+FileWriter (`src/core/filewriter.cpp` in basilisk68k, an ImageWriter II that
+saves PNG pages) looks self-contained. Naga needs work first: `src/SCCEMDEV.c`
+throws sent bytes away and has no transmit interrupt.
+
+**System:**
+
+- RAM: 1MB, 4MB or 8MB (the most a 24-bit Mac can have). Check 1MB boots.
+- Model: "Macintosh II", shown only. CPU: "68020 with FPU", shown only.
+- Speed limit: Macintosh 128K, Macintosh II (default), Macintosh IIci,
+  Macintosh Llama (4x), Macintosh Cheetah (8x), Macintosh Lightning (16x),
+  Unlimited.
+- Speed hotkey: toggles between the chosen speed and unlimited.
+- ROM file; show the settings window at startup.
+- Dropped: ignore illegal memory accesses (Naga emulates all memory), don't use
+  CPU when idle (check that Naga rests between frames).
+
+**JIT tab:** gone.
 
 ## Speed
 
