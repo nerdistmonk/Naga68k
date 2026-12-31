@@ -69,9 +69,11 @@ Remove `src/OSGLUSDL.c` once the new frontend does what it does.
 - The video card must not claim to be Apple's (`drHwTFB`): System 4.3 and 5.1
   then drive hardware that is not emulated, and hang.
 
-## Test state (2026-12-30)
+## Test state
 
-Test programs, on System 6.0.8, all run after the last CPU fix:
+Test programs, on System 6.0.8. `cputest` to `cputest13` rerun 2026-12-31: 10
+failures, 4 in `cputest2` and 6 in `cputest3`, the other 11 clean. `fputest2`
+to `fputest8` last run 2026-12-30.
 
 - `cputest` to `cputest13` fail only on: 030/040 features (`PMOVE`, `CACR` ED),
   `CALLM`/`RTM` (accepted, but they do nothing), M bit.
@@ -141,6 +143,35 @@ Nothing outside the repositories survives a session.
 - `claude/xtest.c` checks the X flag without a ROM (see its header).
 - Run emulators as `macemutest`. Never kill one with a Mac running; shut down
   inside the Mac.
+
+## Test the GUI
+
+Packages: also `tesseract-ocr sway wtype pipewire pipewire-pulse wireplumber`.
+
+- Use Xvfb and `xdotool` for scripted input. Simulated mouse input under
+  headless sway does not work.
+- `MacII.ROM` is found in the current directory, so run from a scratch folder:
+
+      Xvfb :87 -screen 0 1600x1100x24 &
+      DISPLAY=:87 HOME=$PWD XDG_CONFIG_HOME=$PWD/cfg SDL_AUDIO_DRIVER=dummy \
+          naga68k --no-gui
+
+- Settings are lines in `cfg/naga68k/settings`, written before starting:
+  `nevergrab 1`, `disk 11 /path` (on, boot), `disk 10 /path`, `ram 8`,
+  `resolution 640 x 480`, `printerport 1`, `modemport 1`,
+  `filewriterdir /path`. Work on copies of disks.
+- The Mac window is centred on the screen: 640x480 starts at 480,310. Capture
+  with `import -window root`; `tesseract` finds menu text to click.
+- `kill -TERM <pid>` opens the quit box.
+- Full screen needs a window manager: run headless sway
+  (`WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman`, inside
+  `dbus-run-session` with its own `XDG_RUNTIME_DIR`), start the emulator with
+  `SDL_VIDEO_DRIVER=wayland`, press Ctrl+Return with `wtype` and check
+  `swaymsg -t get_tree`. For sound, start `pipewire`, `wireplumber` and
+  `pipewire-pulse` in the same session first.
+- To print, copy `:Printing Folder:ImageWriter` from the System 6.0.8 Additions
+  floppy into the boot copy's `:System Folder:` with `hcopy -m`, then pick it in
+  the Chooser.
 
 ## Elsewhere
 
