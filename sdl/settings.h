@@ -5,6 +5,8 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
+#include "video.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -24,6 +26,7 @@ const char *Settings_ROM(void);		/* NULL if not set */
 int Settings_DiskCount(void);		/* enabled disks, boot disk first */
 const char *Settings_Disk(int i);
 int Settings_Speed(void);		/* 0 (128K) to 6 (unlimited) */
+void Settings_Video(video_options *options);
 int Settings_FullScreen(void);
 int Settings_Sound(void);
 

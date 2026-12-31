@@ -15,8 +15,8 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 - `src/`: emulator. `src/cfg/` holds the frozen build settings (640x480, 256
   colours, 8MB). `src/drivers/` is driver source, not built.
 - `src/fpu/`: basilisk68k's FPU, unchanged; copy fixes straight across.
-- `sdl/`: the new frontend. So far only the settings window; `src/OSGLUSDL.c`
-  still runs the Mac's window, input and sound.
+- `sdl/`: the new frontend: settings window and the Mac's window.
+  `src/OSGLUSDL.c` still handles input, sound and disks.
 - `claude/`: rules, plan, completed work, tests.
 
 ## Next, in order
@@ -55,16 +55,19 @@ tab (2026-12-31):
 
 Build order:
 
-1. Window and settings window. **Settings window done** (2026-12-31), with the
-   settings that work today: disks, ROM, speed, full screen, sound output, show
-   at startup. Still to do: the Mac's window (resizable, scale factor, integer
-   scaling, nearest, VSync, renderer), the Input tab, speed hotkey.
+1. Window and settings window. **Both done** (2026-12-31): the settings window
+   has disks, ROM, speed, full screen, scale factor, integer scaling, nearest,
+   renderer, VSync, sound output, show at startup. The Mac's window is
+   resizable. Still to do: the Input tab, Control to the Mac (full screen is
+   still Control+F until then), speed hotkey.
    There is no "clear PRAM" menu item: the PRAM is not saved between runs.
 2. Screen resolutions, and 4 and 16 colours (the video ROM, `src/VIDEMDEV.c`,
    declares only 1-bit and the built-in depth).
 3. RAM sizes.
 4. FileWriter.
 5. Polish: gamepad and the rest.
+
+The Mac keeps running when its window loses focus.
 
 Remove `src/OSGLUSDL.c` once the new frontend does what it does.
 

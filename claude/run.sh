@@ -25,13 +25,16 @@ dd if=/dev/zero of="$d/disk2.dsk" bs=1024 count=4096 status=none
 hformat -l Tests "$d/disk2.dsk" >/dev/null || exit 1
 for a in "$OUT"/*.bin; do hcopy -m "$a" :; done
 humount
+# the clicks below expect a window at twice the Mac's size
+mkdir "$d/naga68k-config" "$d/naga68k-config/naga68k"
+echo 'scale 2' >"$d/naga68k-config/naga68k/settings"
 chown -R macemutest: "$d"; chmod 755 "$d"
 
 Xvfb :77 -screen 0 1280x960x24 >"$OUT/xvfb.log" 2>&1 &
 xpid=$!
 sleep 2
 (cd "$d" && exec runuser -u macemutest -- env SDL_AUDIO_DRIVER=dummy \
-	LD_LIBRARY_PATH="$LD_LIBRARY_PATH" HOME="$d" XDG_CONFIG_HOME="$d" \
+	LD_LIBRARY_PATH="$LD_LIBRARY_PATH" HOME="$d" XDG_CONFIG_HOME="$d/naga68k-config" \
 	./naga68k --no-gui --speed 6 >"$OUT/emu.log" 2>&1) &
 epid=$!
 click() { xdotool mousedown 1; sleep 0.1; xdotool mouseup 1; sleep 0.1; }

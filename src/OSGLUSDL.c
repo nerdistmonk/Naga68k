@@ -42,6 +42,7 @@
 #include "OSGCOMUI.h"
 #include "OSGCOMUD.h"
 #include "settings.h"
+#include "video.h"
 
 #ifdef WantOSGLUSDL
 
@@ -634,638 +635,43 @@ LOCALFUNC blnr LoadMacRom(void)
 
 /* --- video out --- */
 
-#if MayFullScreen && (SDL_MAJOR_VERSION >= 2)
-LOCALVAR int hOffset;
-LOCALVAR int vOffset;
-#endif
-
 #if VarFullScreen
 LOCALVAR blnr UseFullScreen = (WantInitFullScreen != 0);
-#endif
-
-#ifndef UseSDLscaling
-	#define UseSDLscaling 0
-#endif
-
-#if EnableMagnify
-LOCALVAR blnr UseMagnify = (WantInitMagnify != 0);
 #endif
 
 LOCALVAR blnr gBackgroundFlag = falseblnr;
 LOCALVAR blnr gTrueBackgroundFlag = falseblnr;
 LOCALVAR blnr CurSpeedStopped = trueblnr;
 
-#if EnableMagnify && ! UseSDLscaling
-#define MaxScale MyWindowScale
-#else
-#define MaxScale 1
+#if vMacScreenDepth > 3
+#error "sdl/video.c draws at most 8 bits per pixel"
 #endif
-
-
-#if 1 == SDL_MAJOR_VERSION
-LOCALVAR SDL_Surface *my_surface = nullpr;
-#define my_format (my_surface->format)
-#elif SDL_MAJOR_VERSION >= 2
-LOCALVAR SDL_Window *my_main_wind = NULL;
-LOCALVAR SDL_Renderer *my_renderer = NULL;
-LOCALVAR SDL_Texture *my_texture = NULL;
-LOCALVAR
-#if SDL_MAJOR_VERSION >= 3
-const SDL_PixelFormatDetails
-#else
-SDL_PixelFormat
-#endif
-*my_format = NULL;
-#endif
-
-LOCALVAR ui3p ScalingBuff = nullpr;
-
-LOCALVAR ui3p CLUT_final;
-
-#define CLUT_finalsz (256 * 8 * 4 * MaxScale)
-	/*
-		256 possible values of one byte
-		8 pixels per byte maximum (when black and white)
-		4 bytes per destination pixel maximum
-			multiplied by MyWindowScale if EnableMagnify
-	*/
-
-#define ScrnMapr_DoMap UpdateBWDepth3Copy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth 0
-#define ScrnMapr_DstDepth 3
-#define ScrnMapr_Map CLUT_final
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateBWDepth4Copy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth 0
-#define ScrnMapr_DstDepth 4
-#define ScrnMapr_Map CLUT_final
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateBWDepth5Copy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth 0
-#define ScrnMapr_DstDepth 5
-#define ScrnMapr_Map CLUT_final
-
-#include "SCRNMAPR.h"
-
-#if EnableMagnify && ! UseSDLscaling
-
-#define ScrnMapr_DoMap UpdateBWDepth3ScaledCopy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth 0
-#define ScrnMapr_DstDepth 3
-#define ScrnMapr_Map CLUT_final
-#define ScrnMapr_Scale MyWindowScale
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateBWDepth4ScaledCopy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth 0
-#define ScrnMapr_DstDepth 4
-#define ScrnMapr_Map CLUT_final
-#define ScrnMapr_Scale MyWindowScale
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateBWDepth5ScaledCopy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth 0
-#define ScrnMapr_DstDepth 5
-#define ScrnMapr_Map CLUT_final
-#define ScrnMapr_Scale MyWindowScale
-
-#include "SCRNMAPR.h"
-
-#endif /* EnableMagnify && ! UseSDLscaling */
-
-
-#if (0 != vMacScreenDepth) && (vMacScreenDepth < 4)
-
-#define ScrnMapr_DoMap UpdateColorDepth3Copy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth vMacScreenDepth
-#define ScrnMapr_DstDepth 3
-#define ScrnMapr_Map CLUT_final
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateColorDepth4Copy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth vMacScreenDepth
-#define ScrnMapr_DstDepth 4
-#define ScrnMapr_Map CLUT_final
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateColorDepth5Copy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth vMacScreenDepth
-#define ScrnMapr_DstDepth 5
-#define ScrnMapr_Map CLUT_final
-
-#include "SCRNMAPR.h"
-
-#if EnableMagnify && ! UseSDLscaling
-
-#define ScrnMapr_DoMap UpdateColorDepth3ScaledCopy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth vMacScreenDepth
-#define ScrnMapr_DstDepth 3
-#define ScrnMapr_Map CLUT_final
-#define ScrnMapr_Scale MyWindowScale
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateColorDepth4ScaledCopy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth vMacScreenDepth
-#define ScrnMapr_DstDepth 4
-#define ScrnMapr_Map CLUT_final
-#define ScrnMapr_Scale MyWindowScale
-
-#include "SCRNMAPR.h"
-
-#define ScrnMapr_DoMap UpdateColorDepth5ScaledCopy
-#define ScrnMapr_Src GetCurDrawBuff()
-#define ScrnMapr_Dst ScalingBuff
-#define ScrnMapr_SrcDepth vMacScreenDepth
-#define ScrnMapr_DstDepth 5
-#define ScrnMapr_Map CLUT_final
-#define ScrnMapr_Scale MyWindowScale
-
-#include "SCRNMAPR.h"
-
-#endif /* EnableMagnify && ! UseSDLscaling */
-
-#endif
-
 
 LOCALPROC HaveChangedScreenBuff(ui4r top, ui4r left,
 	ui4r bottom, ui4r right)
 {
-#if 0 != SDL_MAJOR_VERSION
-	int i;
-	int j;
-	ui3b *p;
-	Uint32 pixel;
-#if (0 != vMacScreenDepth) && (vMacScreenDepth < 4)
-	Uint32 CLUT_pixel[CLUT_size];
-#endif
-	Uint32 BWLUT_pixel[2];
-	ui5r top2;
-	ui5r left2;
-	ui5r bottom2;
-	ui5r right2;
-	void *pixels;
-	int pitch;
-
-#if SDL_MAJOR_VERSION >= 2
-	#if SDL_MAJOR_VERSION >= 3
-	SDL_FRect
-	#else
-	SDL_Rect
-	#endif
-	src_rect, dst_rect;
-	int XDest;
-	int YDest;
-	int DestWidth;
-	int DestHeight;
-
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		if (top < ViewVStart) {
-			top = ViewVStart;
-		}
-		if (left < ViewHStart) {
-			left = ViewHStart;
-		}
-		if (bottom > ViewVStart + ViewVSize) {
-			bottom = ViewVStart + ViewVSize;
-		}
-		if (right > ViewHStart + ViewHSize) {
-			right = ViewHStart + ViewHSize;
-		}
-
-		if ((top >= bottom) || (left >= right)) {
-			goto label_exit;
-		}
-	}
-#endif
-
-	XDest = left;
-	YDest = top;
-	DestWidth = (right - left);
-	DestHeight = (bottom - top);
-
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		XDest -= ViewHStart;
-		YDest -= ViewVStart;
-	}
-#endif
-
-#if EnableMagnify && ! UseSDLscaling
-	if (UseMagnify) {
-		XDest *= MyWindowScale;
-		YDest *= MyWindowScale;
-		DestWidth *= MyWindowScale;
-		DestHeight *= MyWindowScale;
-	}
-#endif
-
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		XDest += hOffset;
-		YDest += vOffset;
-	}
-#endif
-
-#endif /* SDL_MAJOR_VERSION >= 2 */
-
-	top2 = top;
-	left2 = left;
-	bottom2 = bottom;
-	right2 = right;
-
-#if EnableMagnify && ! UseSDLscaling
-	if (UseMagnify) {
-		top2 *= MyWindowScale;
-		left2 *= MyWindowScale;
-		bottom2 *= MyWindowScale;
-		right2 *= MyWindowScale;
-	}
-#endif
-
-#if 1 == SDL_MAJOR_VERSION
-	if (SDL_MUSTLOCK(my_surface)) {
-		if (SDL_LockSurface(my_surface) < 0) {
-			return;
-		}
-	}
-	pixels = my_surface->pixels;
-	pitch = my_surface->pitch;
-
-#elif SDL_MAJOR_VERSION >= 2
-	if (
-		#if SDL_MAJOR_VERSION >= 3
-		!
-		#else
-		0 !=
-		#endif
-		SDL_LockTexture(my_texture, NULL, &pixels, &pitch)
-	) {
-		return;
-	}
-#endif
-
-	{
-
-	#if SDL_MAJOR_VERSION >= 3
-	int bpp = my_format->bytes_per_pixel;
-	#else
-	int bpp = my_format->BytesPerPixel;
-	#endif
-	ui5r ExpectedPitch = vMacScreenWidth * bpp;
-
-#if EnableMagnify && ! UseSDLscaling
-	if (UseMagnify) {
-		ExpectedPitch *= MyWindowScale;
-	}
-#endif
+	uint32_t palette[256];
+	int depth = 0;
 
 #if 0 != vMacScreenDepth
 	if (UseColorMode) {
-#if vMacScreenDepth < 4
+		int i;
+
+		depth = vMacScreenDepth;
 		for (i = 0; i < CLUT_size; ++i) {
-			CLUT_pixel[i] = SDL_MapRGB(my_format,
-				#if SDL_MAJOR_VERSION >= 3
-				NULL,
-				#endif
-				CLUT_reds[i] >> 8,
-				CLUT_greens[i] >> 8,
-				CLUT_blues[i] >> 8);
+			palette[i] = 0xFF000000u
+				| ((uint32_t)(CLUT_reds[i] >> 8) << 16)
+				| ((uint32_t)(CLUT_greens[i] >> 8) << 8)
+				| (uint32_t)(CLUT_blues[i] >> 8);
 		}
-#endif
 	} else
 #endif
 	{
-		BWLUT_pixel[1] = SDL_MapRGB(
-			my_format,
-			#if SDL_MAJOR_VERSION >= 3
-			NULL,
-			#endif
-			0, 0, 0
-		);
-			/* black */
-		BWLUT_pixel[0] = SDL_MapRGB(
-			my_format,
-			#if SDL_MAJOR_VERSION >= 3
-			NULL,
-			#endif
-			255, 255, 255
-		);
-			/* white */
+		palette[0] = 0xFFFFFFFFu;	/* white */
+		palette[1] = 0xFF000000u;	/* black */
 	}
 
-	if ((0 == ((bpp - 1) & bpp)) /* a power of 2 */
-		&& (pitch == ExpectedPitch)
-#if (vMacScreenDepth > 3)
-		&& ! UseColorMode
-#endif
-		)
-	{
-		int k;
-		Uint32 v;
-#if EnableMagnify && ! UseSDLscaling
-		int a;
-#endif
-		int PixPerByte =
-#if (0 != vMacScreenDepth) && (vMacScreenDepth < 4)
-			UseColorMode ? (1 << (3 - vMacScreenDepth)) :
-#endif
-			8;
-		Uint8 *p4 = (Uint8 *)CLUT_final;
-
-		for (i = 0; i < 256; ++i) {
-			for (k = PixPerByte; --k >= 0; ) {
-
-#if (0 != vMacScreenDepth) && (vMacScreenDepth < 4)
-				if (UseColorMode) {
-					v = CLUT_pixel[
-#if 3 == vMacScreenDepth
-						i
-#else
-						(i >> (k << vMacScreenDepth))
-							& (CLUT_size - 1)
-#endif
-						];
-				} else
-#endif
-				{
-					v = BWLUT_pixel[(i >> k) & 1];
-				}
-
-#if EnableMagnify && ! UseSDLscaling
-				for (a = UseMagnify ? MyWindowScale : 1; --a >= 0; )
-#endif
-				{
-					switch (bpp) {
-						case 1: /* Assuming 8-bpp */
-							*p4++ = v;
-							break;
-						case 2: /* Probably 15-bpp or 16-bpp */
-							*(Uint16 *)p4 = v;
-							p4 += 2;
-							break;
-						case 4: /* Probably 32-bpp */
-							*(Uint32 *)p4 = v;
-							p4 += 4;
-							break;
-					}
-				}
-			}
-		}
-
-		ScalingBuff = (ui3p)pixels;
-
-#if (0 != vMacScreenDepth) && (vMacScreenDepth < 4)
-		if (UseColorMode) {
-#if EnableMagnify && ! UseSDLscaling
-			if (UseMagnify) {
-				switch (bpp) {
-					case 1:
-						UpdateColorDepth3ScaledCopy(
-							top, left, bottom, right);
-						break;
-					case 2:
-						UpdateColorDepth4ScaledCopy(
-							top, left, bottom, right);
-						break;
-					case 4:
-						UpdateColorDepth5ScaledCopy(
-							top, left, bottom, right);
-						break;
-				}
-			} else
-#endif
-			{
-				switch (bpp) {
-					case 1:
-						UpdateColorDepth3Copy(top, left, bottom, right);
-						break;
-					case 2:
-						UpdateColorDepth4Copy(top, left, bottom, right);
-						break;
-					case 4:
-						UpdateColorDepth5Copy(top, left, bottom, right);
-						break;
-				}
-			}
-		} else
-#endif
-		{
-#if EnableMagnify && ! UseSDLscaling
-			if (UseMagnify) {
-				switch (bpp) {
-					case 1:
-						UpdateBWDepth3ScaledCopy(
-							top, left, bottom, right);
-						break;
-					case 2:
-						UpdateBWDepth4ScaledCopy(
-							top, left, bottom, right);
-						break;
-					case 4:
-						UpdateBWDepth5ScaledCopy(
-							top, left, bottom, right);
-						break;
-				}
-			} else
-#endif
-			{
-				switch (bpp) {
-					case 1:
-						UpdateBWDepth3Copy(top, left, bottom, right);
-						break;
-					case 2:
-						UpdateBWDepth4Copy(top, left, bottom, right);
-						break;
-					case 4:
-						UpdateBWDepth5Copy(top, left, bottom, right);
-						break;
-				}
-			}
-		}
-
-	} else {
-		ui3b *the_data = (ui3b *)GetCurDrawBuff();
-
-		/* adapted from putpixel in SDL documentation */
-
-		for (i = top2; i < bottom2; ++i) {
-			for (j = left2; j < right2; ++j) {
-				int i0 = i;
-				int j0 = j;
-				Uint8 *bufp = (Uint8 *)pixels
-					+ i * pitch + j * bpp;
-
-#if EnableMagnify && ! UseSDLscaling
-				if (UseMagnify) {
-					i0 /= MyWindowScale;
-					j0 /= MyWindowScale;
-				}
-#endif
-
-#if 0 != vMacScreenDepth
-				if (UseColorMode) {
-#if vMacScreenDepth < 4
-					p = the_data + ((i0 * vMacScreenWidth + j0)
-						>> (3 - vMacScreenDepth));
-					{
-						ui3r k = (*p >> (((~ j0)
-								& ((1 << (3 - vMacScreenDepth)) - 1))
-							<< vMacScreenDepth))
-							& (CLUT_size - 1);
-						pixel = CLUT_pixel[k];
-					}
-#elif 4 == vMacScreenDepth
-					p = the_data + ((i0 * vMacScreenWidth + j0) << 1);
-					{
-						ui4r t0 = do_get_mem_word(p);
-						pixel = SDL_MapRGB(my_format,
-							((t0 & 0x7C00) >> 7)
-								| ((t0 & 0x7000) >> 12),
-							((t0 & 0x03E0) >> 2)
-								| ((t0 & 0x0380) >> 7),
-							((t0 & 0x001F) << 3)
-								| ((t0 & 0x001C) >> 2));
-					}
-#elif 5 == vMacScreenDepth
-					p = the_data + ((i0 * vMacScreenWidth + j0) << 2);
-					pixel = SDL_MapRGB(my_format,
-						p[1],
-						p[2],
-						p[3]);
-#endif
-				} else
-#endif
-				{
-					p = the_data + ((i0 * vMacScreenWidth + j0) / 8);
-					pixel = BWLUT_pixel[(*p >> ((~ j0) & 0x7)) & 1];
-				}
-
-				switch (bpp) {
-					case 1: /* Assuming 8-bpp */
-						*bufp = pixel;
-						break;
-					case 2: /* Probably 15-bpp or 16-bpp */
-						*(Uint16 *)bufp = pixel;
-						break;
-					case 3:
-						/* Slow 24-bpp mode, usually not used */
-						if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-							bufp[0] = (pixel >> 16) & 0xff;
-							bufp[1] = (pixel >> 8) & 0xff;
-							bufp[2] = pixel & 0xff;
-						} else {
-							bufp[0] = pixel & 0xff;
-							bufp[1] = (pixel >> 8) & 0xff;
-							bufp[2] = (pixel >> 16) & 0xff;
-						}
-						break;
-					case 4: /* Probably 32-bpp */
-						*(Uint32 *)bufp = pixel;
-						break;
-				}
-			}
-		}
-	}
-
-	}
-
-#if 1 == SDL_MAJOR_VERSION
-	if (SDL_MUSTLOCK(my_surface)) {
-		SDL_UnlockSurface(my_surface);
-	}
-
-	SDL_UpdateRect(my_surface, left2, top2,
-		right2 - left2, bottom2 - top2);
-#elif SDL_MAJOR_VERSION >= 2
-	SDL_UnlockTexture(my_texture);
-
-	src_rect.x = left2;
-	src_rect.y = top2;
-	src_rect.w = right2 - left2;
-	src_rect.h = bottom2 - top2;
-
-	dst_rect.x = XDest;
-	dst_rect.y = YDest;
-	dst_rect.w = DestWidth;
-	dst_rect.h = DestHeight;
-
-	if (UseFullScreen) {
-		int ww,wh;
-		float scale_w,scale_h,scale;
-
-		SDL_GetWindowSize(my_main_wind,&ww,&wh);
-
-		// calculate the scale of the framebuffer to perfectly fit the window
-		// size
-		scale_w = ww/src_rect.w;
-		scale_h = wh/src_rect.h;
-		scale = (scale_w<scale_h) ? scale_w : scale_h;
-
-		dst_rect.w = DestWidth * scale;
-		dst_rect.h = DestHeight * scale;
-		dst_rect.x = (ww - dst_rect.w)/2;
-		dst_rect.y = (wh - dst_rect.h)/2;
-
-		SDL_RenderClear(my_renderer);
-	}
-
-	/* SDL_RenderClear(my_renderer); */
-	#if SDL_MAJOR_VERSION >= 3
-	SDL_RenderTexture
-	#else
-	SDL_RenderCopy
-	#endif
-	(my_renderer, my_texture, &src_rect, &dst_rect);
-	
-	SDL_RenderPresent(my_renderer);
-
-#if MayFullScreen
-label_exit:
-	;
-#endif
-#endif /* SDL_MAJOR_VERSION >= 2 */
-#endif /* 0 != SDL_MAJOR_VERSION */
+	Video_Draw(GetCurDrawBuff(), depth, palette, top, left, bottom, right);
 }
 
 LOCALPROC MyDrawChangesAndClear(void)
@@ -1279,11 +685,6 @@ LOCALPROC MyDrawChangesAndClear(void)
 
 GLOBALOSGLUPROC DoneWithDrawingForTick(void)
 {
-#if EnableFSMouseMotion
-	if (HaveMouseMotion) {
-		AutoScrollScreen();
-	}
-#endif
 	MyDrawChangesAndClear();
 }
 
@@ -1308,204 +709,71 @@ LOCALPROC ForceShowCursor(void)
 	}
 }
 
-/* cursor moving */
-
-/*
-	OSGLUxxx common:
-	When "EnableFSMouseMotion" the platform
-	specific code can get relative mouse
-	motion, instead of absolute coordinates
-	on the emulated screen. It should
-	set HaveMouseMotion to true when
-	it is doing this (normally when in
-	full screen mode.)
-
-	This can usually be implemented by
-	hiding the platform specific cursor,
-	and then keeping it within a box,
-	moving the cursor back to the center whenever
-	it leaves the box. This requires the
-	ability to move the cursor (in MyMoveMouse).
-*/
-
-#ifndef HaveWorkingWarp
-#define HaveWorkingWarp 1
-#endif
-
-#if EnableMoveMouse && HaveWorkingWarp
-LOCALFUNC blnr MyMoveMouse(si4b h, si4b v)
-{
-	/*
-		OSGLUxxx common:
-		Move the cursor to the point h, v on the emulated screen.
-		If detect that this fails return falseblnr,
-			otherwise return trueblnr.
-		(On some platforms it is possible to move the curser,
-			but there is no way to detect failure.)
-	*/
-
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		h -= ViewHStart;
-		v -= ViewVStart;
-	}
-#endif
-
-#if EnableMagnify && ! UseSDLscaling
-	if (UseMagnify) {
-		h *= MyWindowScale;
-		v *= MyWindowScale;
-	}
-#endif
-
-#if SDL_MAJOR_VERSION >= 2
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		h += hOffset;
-		v += vOffset;
-	}
-#endif
-#endif /* SDL_MAJOR_VERSION >= 2 */
-
-#if 1 == SDL_MAJOR_VERSION
-	SDL_WarpMouse(h, v);
-#elif SDL_MAJOR_VERSION >= 2
-	SDL_WarpMouseInWindow(my_main_wind, h, v);
-#endif
-
-	return trueblnr;
-}
-#endif
-
 /* cursor state */
 
+/* the position is in Mac screen pixels */
 LOCALPROC MousePositionNotify(int NewMousePosh, int NewMousePosv)
 {
 	blnr ShouldHaveCursorHidden = trueblnr;
 
-#if SDL_MAJOR_VERSION >= 2
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		NewMousePosh -= hOffset;
-		NewMousePosv -= vOffset;
+	/* outside the picture: keep the Mac's pointer at its edge */
+	if (NewMousePosh < 0) {
+		NewMousePosh = 0;
+		ShouldHaveCursorHidden = falseblnr;
+	} else if (NewMousePosh >= vMacScreenWidth) {
+		NewMousePosh = vMacScreenWidth - 1;
+		ShouldHaveCursorHidden = falseblnr;
 	}
-#endif
-#endif /* SDL_MAJOR_VERSION >= 2 */
-
-#if EnableMagnify && !UseSDLscaling
-	if (UseMagnify) {
-		NewMousePosh /= MyWindowScale;
-		NewMousePosv /= MyWindowScale;
+	if (NewMousePosv < 0) {
+		NewMousePosv = 0;
+		ShouldHaveCursorHidden = falseblnr;
+	} else if (NewMousePosv >= vMacScreenHeight) {
+		NewMousePosv = vMacScreenHeight - 1;
+		ShouldHaveCursorHidden = falseblnr;
 	}
-#endif
 
 #if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		NewMousePosh += ViewHStart;
-		NewMousePosv += ViewVStart;
+	if (UseFullScreen) {
+		ShouldHaveCursorHidden = trueblnr;
 	}
 #endif
 
-#if EnableFSMouseMotion
-	if (HaveMouseMotion) {
-		MyMousePositionSetDelta(NewMousePosh - SavedMouseH,
-			NewMousePosv - SavedMouseV);
-		SavedMouseH = NewMousePosh;
-		SavedMouseV = NewMousePosv;
-	} else
-#endif
-	{
-		if (NewMousePosh < 0) {
-			NewMousePosh = 0;
-			ShouldHaveCursorHidden = falseblnr;
-		} else if (NewMousePosh >= vMacScreenWidth) {
-			NewMousePosh = vMacScreenWidth - 1;
-			ShouldHaveCursorHidden = falseblnr;
-		}
-		if (NewMousePosv < 0) {
-			NewMousePosv = 0;
-			ShouldHaveCursorHidden = falseblnr;
-		} else if (NewMousePosv >= vMacScreenHeight) {
-			NewMousePosv = vMacScreenHeight - 1;
-			ShouldHaveCursorHidden = falseblnr;
-		}
-
-#if VarFullScreen
-		if (UseFullScreen)
-#endif
-#if MayFullScreen
-		{
-			ShouldHaveCursorHidden = trueblnr;
-		}
-#endif
-
-		/* if (ShouldHaveCursorHidden || CurMouseButton) */
-		/*
-			for a game like arkanoid, would like mouse to still
-			move even when outside window in one direction
-		*/
-		MyMousePositionSet(NewMousePosh, NewMousePosv);
-	}
+	MyMousePositionSet(NewMousePosh, NewMousePosv);
 
 	WantCursorHidden = ShouldHaveCursorHidden;
 }
 
-#if EnableFSMouseMotion && ! HaveWorkingWarp
-LOCALPROC MousePositionNotifyRelative(int deltah, int deltav)
+/* while the mouse is grabbed; keeps the fractions of a pixel */
+LOCALPROC MousePositionNotifyRelative(float deltah, float deltav)
 {
-	blnr ShouldHaveCursorHidden = trueblnr;
+	static float resth = 0.0f;
+	static float restv = 0.0f;
+	int h;
+	int v;
 
-#if EnableMagnify
-	if (UseMagnify) {
-		/*
-			This is not really right. If only move one pixel
-			each time, emulated mouse doesn't move at all.
-		*/
-		deltah /= MyWindowScale;
-		deltav /= MyWindowScale;
-	}
-#endif
+	resth += deltah;
+	restv += deltav;
+	h = (int)resth;
+	v = (int)restv;
+	resth -= (float)h;
+	restv -= (float)v;
 
-	MyMousePositionSetDelta(deltah,
-		deltav);
+	MyMousePositionSetDelta(h, v);
 
-	WantCursorHidden = ShouldHaveCursorHidden;
+	WantCursorHidden = trueblnr;
 }
-#endif
 
 LOCALPROC CheckMouseState(void)
 {
-#if 0 != SDL_MAJOR_VERSION
-	/*
-		this doesn't work as desired, doesn't get mouse movements
-		when outside of our window.
-	*/
-	#if SDL_MAJOR_VERSION >= 3
-	float
-	#else
-	int
-	#endif
-	x, y;
+	float x;
+	float y;
 
-	(void) SDL_GetMouseState(&x, &y);
-	#if SDL_MAJOR_VERSION >= 3 && UseSDLscaling
-	SDL_RenderCoordinatesFromWindow(my_renderer, x, y, &x, &y);
-	#endif
-	MousePositionNotify(x, y);
-#endif /* 0 != SDL_MAJOR_VERSION */
+	if (! HaveMouseMotion) {
+		Video_GetMouse(&x, &y);
+		MousePositionNotify((int)x, (int)y);
+	}
 }
+
 
 /* --- keyboard input --- */
 
@@ -2620,7 +1888,7 @@ LOCALPROC CheckSavedMacMsg(void)
 			SDL_MESSAGEBOX_ERROR,
 			SavedBriefMsg,
 			SavedLongMsg,
-			my_main_wind
+			Video_Window()
 			))
 #endif
 		{
@@ -3722,14 +2990,10 @@ LOCALVAR blnr CaughtMouse = falseblnr;
 #if 0 != SDL_MAJOR_VERSION
 LOCALPROC HandleTheEvent(SDL_Event *event)
 {
-	#if SDL_MAJOR_VERSION >= 3
-	if (!UseFullScreen) {
-		SDL_ConvertEventToRenderCoordinates(
-			my_renderer,
-			event
-		);
+	/* while grabbed, mouse movement is used as is */
+	if (! HaveMouseMotion) {
+		Video_ConvertEvent(event);
 	}
-	#endif
 
 	switch (event->type) {
 		case
@@ -3746,11 +3010,6 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			switch (event->active.state) {
 				case SDL_APPINPUTFOCUS:
 					gTrueBackgroundFlag = (0 == event->active.gain);
-#if 0 && UseMotionEvents
-					if (! gTrueBackgroundFlag) {
-						CheckMouseState();
-					}
-#endif
 					break;
 				case SDL_APPMOUSEFOCUS:
 					CaughtMouse = (0 != event->active.gain);
@@ -3800,7 +3059,8 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 					break;
 				#if SDL_MAJOR_VERSION >= 3
 				case SDL_EVENT_WINDOW_RESIZED:
-					SDL_RenderClear(my_renderer);
+				case SDL_EVENT_WINDOW_EXPOSED:
+					Video_Present();
 					break;
 				#endif
 			#if SDL_MAJOR_VERSION <= 2
@@ -3814,15 +3074,12 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			SDL_MOUSEMOTION
 			#endif
 			:
-#if EnableFSMouseMotion && ! HaveWorkingWarp
 			if (HaveMouseMotion) {
 				MousePositionNotifyRelative(
 					event->motion.xrel, event->motion.yrel);
-			} else
-#endif
-			{
+			} else {
 				MousePositionNotify(
-					event->motion.x, event->motion.y);
+					(int)event->motion.x, (int)event->motion.y);
 			}
 			break;
 		case
@@ -3833,14 +3090,9 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			#endif
 			:
 			/* any mouse button, we don't care which */
-#if EnableFSMouseMotion && ! HaveWorkingWarp
-			if (HaveMouseMotion) {
-				/* ignore position */
-			} else
-#endif
-			{
+			if (! HaveMouseMotion) {
 				MousePositionNotify(
-					event->button.x, event->button.y);
+					(int)event->button.x, (int)event->button.y);
 			}
 			MyMouseButtonSet(trueblnr);
 			break;
@@ -3851,14 +3103,9 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			SDL_MOUSEBUTTONUP
 			#endif
 			:
-#if EnableFSMouseMotion && ! HaveWorkingWarp
-			if (HaveMouseMotion) {
-				/* ignore position */
-			} else
-#endif
-			{
+			if (! HaveMouseMotion) {
 				MousePositionNotify(
-					event->button.x, event->button.y);
+					(int)event->button.x, (int)event->button.y);
 			}
 			MyMouseButtonSet(falseblnr);
 			break;
@@ -3928,7 +3175,7 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 				;
 
 				(void) Sony_Insert1a(s, falseblnr);
-				SDL_RaiseWindow(my_main_wind);
+				Video_Raise();
 				#if SDL_MAJOR_VERSION <= 2
 				SDL_free(s);
 				#endif
@@ -4010,119 +3257,39 @@ LOCALFUNC blnr Screen_Init(void)
 
 #if MayFullScreen
 LOCALVAR blnr GrabMachine = falseblnr;
-#endif
 
-#if MayFullScreen
 LOCALPROC GrabTheMachine(void)
 {
-#if GrabKeysFullScreen
-#if 1 == SDL_MAJOR_VERSION
-	(void) SDL_WM_GrabInput(SDL_GRAB_ON);
-#elif SDL_MAJOR_VERSION == 2
-	SDL_SetWindowGrab(my_main_wind, SDL_TRUE);
-#elif SDL_MAJOR_VERSION >= 3
-	SDL_SetWindowMouseGrab(my_main_wind, true);
-#endif /* SDL_MAJOR_VERSION */
-#endif
-
-#if EnableFSMouseMotion
-
-#if HaveWorkingWarp
-	/*
-		if magnification changes, need to reset,
-		even if HaveMouseMotion already true
-	*/
-	if (MyMoveMouse(ViewHStart + (ViewHSize / 2),
-		ViewVStart + (ViewVSize / 2)))
-	{
-		SavedMouseH = ViewHStart + (ViewHSize / 2);
-		SavedMouseV = ViewVStart + (ViewVSize / 2);
-		HaveMouseMotion = trueblnr;
-	}
-#elif SDL_MAJOR_VERSION >= 2
-	if (
-		#if SDL_MAJOR_VERSION >= 3
-		SDL_SetWindowRelativeMouseMode(my_main_wind, true)
-		#else
-		0 == SDL_SetRelativeMouseMode(SDL_ENABLE)
-		#endif
-	) {
-		HaveMouseMotion = trueblnr;
-	}
-#endif
-
-#endif /* EnableFSMouseMotion */
+	Video_Grab(true);
+	HaveMouseMotion = trueblnr;
 }
-#endif
 
-#if MayFullScreen
 LOCALPROC UngrabMachine(void)
 {
-#if EnableFSMouseMotion
-
 	if (HaveMouseMotion) {
-#if HaveWorkingWarp
-		(void) MyMoveMouse(CurMouseH, CurMouseV);
-#elif SDL_MAJOR_VERSION >= 3
-		SDL_SetWindowRelativeMouseMode(my_main_wind, false);
-#elif SDL_MAJOR_VERSION >= 2
-		SDL_SetRelativeMouseMode(SDL_DISABLE);
-#endif
-
+		Video_Grab(false);
 		HaveMouseMotion = falseblnr;
 	}
-
-#endif /* EnableFSMouseMotion */
-
-#if GrabKeysFullScreen
-#if 1 == SDL_MAJOR_VERSION
-	(void) SDL_WM_GrabInput(SDL_GRAB_OFF);
-#elif SDL_MAJOR_VERSION == 2
-	SDL_SetWindowGrab(my_main_wind, SDL_FALSE);
-#elif SDL_MAJOR_VERSION >= 3
-	SDL_SetWindowMouseGrab(my_main_wind, false);
-#endif
-#endif
 }
 #endif
-
-#if EnableFSMouseMotion && HaveWorkingWarp
-LOCALPROC MyMouseConstrain(void)
-{
-	si4b shiftdh;
-	si4b shiftdv;
-
-	if (SavedMouseH < ViewHStart + (ViewHSize / 4)) {
-		shiftdh = ViewHSize / 2;
-	} else if (SavedMouseH > ViewHStart + ViewHSize - (ViewHSize / 4)) {
-		shiftdh = - ViewHSize / 2;
-	} else {
-		shiftdh = 0;
-	}
-	if (SavedMouseV < ViewVStart + (ViewVSize / 4)) {
-		shiftdv = ViewVSize / 2;
-	} else if (SavedMouseV > ViewVStart + ViewVSize - (ViewVSize / 4)) {
-		shiftdv = - ViewVSize / 2;
-	} else {
-		shiftdv = 0;
-	}
-	if ((shiftdh != 0) || (shiftdv != 0)) {
-		SavedMouseH += shiftdh;
-		SavedMouseV += shiftdv;
-		if (! MyMoveMouse(SavedMouseH, SavedMouseV)) {
-			HaveMouseMotion = falseblnr;
-		}
-	}
-}
-#endif
-
-
-#if 0 == SDL_MAJOR_VERSION
 
 LOCALFUNC blnr CreateMainWindow(void)
 {
-#if dbglog_OSGInit
-	dbglog_writeln("enter CreateMainWindow");
+	video_options options;
+
+	Settings_Video(&options);
+#if VarFullScreen
+	options.fullscreen = UseFullScreen;
+#endif
+
+	if (! Video_Open((NULL != n_arg) ? n_arg : "Naga68k",
+		vMacScreenWidth, vMacScreenHeight, &options))
+	{
+		return falseblnr;
+	}
+
+#if 0 != vMacScreenDepth
+	ColorModeWorks = trueblnr;
 #endif
 
 	return trueblnr;
@@ -4130,705 +3297,16 @@ LOCALFUNC blnr CreateMainWindow(void)
 
 LOCALPROC CloseMainWindow(void)
 {
-}
-
-#if EnableRecreateW
-LOCALFUNC blnr ReCreateMainWindow(void)
-{
-	ForceShowCursor(); /* hide/show cursor api is per window */
-
-#if MayFullScreen
-	if (GrabMachine) {
-		GrabMachine = falseblnr;
-		UngrabMachine();
-	}
-#endif
-
-#if EnableMagnify
-	UseMagnify = WantMagnify;
-#endif
-#if VarFullScreen
-	UseFullScreen = WantFullScreen;
-#endif
-
-	(void) CreateMainWindow();
-
-	if (HaveCursorHidden) {
-		(void) MyMoveMouse(CurMouseH, CurMouseV);
-	}
-
-	return trueblnr;
-}
-#endif
-
-#elif 1 == SDL_MAJOR_VERSION
-
-LOCALFUNC blnr CreateMainWindow(void)
-{
-	int NewWindowHeight = vMacScreenHeight;
-	int NewWindowWidth = vMacScreenWidth;
-	Uint32 flags = SDL_SWSURFACE;
-	blnr v = falseblnr;
-
-#if EnableMagnify
-	if (UseMagnify) {
-		NewWindowHeight *= MyWindowScale;
-		NewWindowWidth *= MyWindowScale;
-	}
-#endif
-
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		flags |= SDL_FULLSCREEN;
-	}
-#endif
-
-	ViewHStart = 0;
-	ViewVStart = 0;
-	ViewHSize = vMacScreenWidth;
-	ViewVSize = vMacScreenHeight;
-
-	my_surface = SDL_SetVideoMode(NewWindowWidth, NewWindowHeight,
-#if 0 != vMacScreenDepth
-		32,
-#else
-		/* 32 */ /* 24 */ /* 16 */ 8,
-#endif
-		flags);
-	if (NULL == my_surface) {
-		fprintf(stderr, "SDL_SetVideoMode fails: %s\n",
-			SDL_GetError());
-	} else {
-#if 0 != vMacScreenDepth
-		ColorModeWorks = trueblnr;
-#endif
-		v = trueblnr;
-	}
-
-	return v;
-}
-
-LOCALPROC CloseMainWindow(void)
-{
-}
-
-#if EnableRecreateW
-LOCALFUNC blnr ReCreateMainWindow(void)
-{
-	ForceShowCursor(); /* hide/show cursor api is per window */
-
-#if MayFullScreen
-	if (GrabMachine) {
-		GrabMachine = falseblnr;
-		UngrabMachine();
-	}
-#endif
-
-#if EnableMagnify
-	UseMagnify = WantMagnify;
-#endif
-#if VarFullScreen
-	UseFullScreen = WantFullScreen;
-#endif
-
-	(void) CreateMainWindow();
-
-	if (HaveCursorHidden) {
-		(void) MyMoveMouse(CurMouseH, CurMouseV);
-	}
-
-	return trueblnr;
-}
-#endif
-
-#elif SDL_MAJOR_VERSION >= 2
-
-enum {
-	kMagStateNormal,
-#if EnableMagnify
-	kMagStateMagnifgy,
-#endif
-	kNumMagStates
-};
-
-#define kMagStateAuto kNumMagStates
-
-#if MayNotFullScreen
-LOCALVAR int CurWinIndx;
-LOCALVAR blnr HavePositionWins[kNumMagStates];
-LOCALVAR int WinPositionsX[kNumMagStates];
-LOCALVAR int WinPositionsY[kNumMagStates];
-#endif
-
-LOCALFUNC blnr CreateMainWindow(void)
-{
-	/*
-		OSGLUxxx common:
-		Set up somewhere for us to draw the emulated screen and
-		receive mouse input. i.e. usually a window, as is the case
-		for this port.
-
-		The window should not be resizeable.
-
-		Should look at the current value of UseMagnify and
-		UseFullScreen.
-	*/
-
-	int NewWindowX;
-	int NewWindowY;
-	int NewWindowHeight = vMacScreenHeight;
-	int NewWindowWidth = vMacScreenWidth;
-	Uint32 flags =
-	#if SDL_MAJOR_VERSION >= 3 && UseSDLscaling
-	SDL_WINDOW_RESIZABLE
-	#else
-	0 /* SDL_WINDOW_HIDDEN */
-	#endif
-	;
-	blnr v = falseblnr;
-
-#if EnableMagnify
-	if (UseMagnify) {
-		NewWindowHeight *= MyWindowScale;
-		NewWindowWidth *= MyWindowScale;
-	}
-#endif
-
-#if VarFullScreen
-	if (UseFullScreen)
-#endif
-#if MayFullScreen
-	{
-		/*
-			We don't want physical screen mode to be changed in modern
-			displays, so we pass this _DESKTOP flag.
-		*/
-		#if SDL_MAJOR_VERSION >= 3
-		SDL_SetWindowFullscreen(my_main_wind, true);
-		SDL_SetWindowRelativeMouseMode(my_main_wind,true);
-		#else
-		flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-		#endif
-
-		NewWindowX = SDL_WINDOWPOS_UNDEFINED;
-		NewWindowY = SDL_WINDOWPOS_UNDEFINED;
-	}
-#endif
-#if VarFullScreen
-	else
-#endif
-#if MayNotFullScreen
-	{
-		int WinIndx;
-
-#if EnableMagnify
-		if (UseMagnify) {
-			WinIndx = kMagStateMagnifgy;
-		} else
-#endif
-		{
-			WinIndx = kMagStateNormal;
-		}
-
-		if (! HavePositionWins[WinIndx]) {
-			NewWindowX = SDL_WINDOWPOS_CENTERED;
-			NewWindowY = SDL_WINDOWPOS_CENTERED;
-		} else {
-			NewWindowX = WinPositionsX[WinIndx];
-			NewWindowY = WinPositionsY[WinIndx];
-		}
-
-		CurWinIndx = WinIndx;
-	}
-#endif
-
-#if 0
-	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
-#endif
-
-	if (NULL == (my_main_wind = SDL_CreateWindow(
-		(NULL != n_arg) ? n_arg : kStrAppName,
-		#if SDL_MAJOR_VERSION <= 2
-		NewWindowX, NewWindowY,
-		#endif
-		NewWindowWidth, NewWindowHeight,
-		flags)))
-	{
-		fprintf(stderr, "SDL_CreateWindow fails: %s\n",
-			SDL_GetError());
-	} else
-	if (NULL == (my_renderer = SDL_CreateRenderer(
-		my_main_wind,
-		#if SDL_MAJOR_VERSION <= 2
-		-1,
-		#endif
-		0 /* SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC */
-			/*
-				SDL_RENDERER_ACCELERATED not needed
-				"no flags gives priority to available
-				SDL_RENDERER_ACCELERATED renderers"
-			*/
-			/* would rather not require vsync */
-		)))
-	{
-		fprintf(stderr, "SDL_CreateRenderer fails: %s\n",
-			SDL_GetError());
-	#if SDL_MAJOR_VERSION >= 3
-	} else
-	if (
-		/* wayland does not support setting window position */
-		strcmp(SDL_GetCurrentVideoDriver(), "wayland") &&
-		!SDL_SetWindowPosition(
-			my_main_wind,
-			NewWindowX,
-			NewWindowY
-		)
-	) {
-		fprintf(stderr, "SDL_SetWindowPosition fails: %s\n",
-			SDL_GetError());
-	#if UseSDLscaling
-	} else
-	if (
-		!SDL_SetRenderLogicalPresentation(
-			my_renderer,
-			vMacScreenWidth,
-			vMacScreenHeight,
-			SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
-		)
-	) {
-		fprintf(stderr, "SDL_SetRenderLogicalPresentation fails: %s\n",
-			SDL_GetError());
-	#endif
-	#endif
-	} else
-	if (NULL == (my_texture = SDL_CreateTexture(
-		my_renderer,
-		SDL_PIXELFORMAT_ARGB8888,
-		SDL_TEXTUREACCESS_STREAMING,
-#if UseSDLscaling
-		vMacScreenWidth, vMacScreenHeight
-#else
-		NewWindowWidth, NewWindowHeight
-#endif
-		)))
-	{
-		fprintf(stderr, "SDL_CreateTexture fails: %s\n",
-			SDL_GetError());
-	#if SDL_MAJOR_VERSION >= 3
-	} else
-	if ( !SDL_SetTextureScaleMode( my_texture, SDL_SCALEMODE_PIXELART)) {
-		fprintf(stderr, "SDL_SetTextureScaleMode fails: %s\n",
-			SDL_GetError());
-	#endif
-	} else
-	if (
-		NULL == (
-			my_format =
-			#if SDL_MAJOR_VERSION >= 3
-			SDL_GetPixelFormatDetails
-			#else
-			SDL_AllocFormat
-			#endif
-			(SDL_PIXELFORMAT_ARGB8888)
-		)
-	) {
-		fprintf(stderr, "SDL_AllocFormat fails: %s\n",
-			SDL_GetError());
-	} else
-	{
-		/* SDL_ShowWindow(my_main_wind); */
-
-		SDL_RenderClear(my_renderer);
-
-#if 0
-		SDL_DisplayMode info;
-
-		if (0 != SDL_GetCurrentDisplayMode(0, &info)) {
-			fprintf(stderr, "SDL_GetCurrentDisplayMode fails: %s\n",
-				SDL_GetError());
-
-			return falseblnr;
-		}
-#endif
-
-#if VarFullScreen
-		if (UseFullScreen)
-#endif
-#if MayFullScreen
-		{
-			int wr;
-			int hr;
-
-			#if SDL_MAJOR_VERSION >= 3
-			SDL_SetWindowFullscreen(my_main_wind, true);
-			SDL_SetWindowRelativeMouseMode(my_main_wind,true);
-			#if UseSDLscaling
-			SDL_GetWindowSizeInPixels(my_main_wind, &wr, &hr);
-			#else
-			SDL_DisplayMode *mode;
-			
-			mode = (SDL_DisplayMode *)SDL_GetCurrentDisplayMode(
-				SDL_GetDisplayForWindow(my_main_wind)
-			);
-
-			if (mode == NULL) {
-				return falseblnr;
-			}
-
-			wr = mode->w;
-			hr = mode->h;
-			#endif
-			#else 
-			SDL_GL_GetDrawableSize(my_main_wind, &wr, &hr);
-			#endif
-
-			ViewHSize = wr;
-			ViewVSize = hr;
-#if EnableMagnify && !UseSDLscaling
-			if (UseMagnify) {
-				ViewHSize /= MyWindowScale;
-				ViewVSize /= MyWindowScale;
-			}
-#endif
-			if (ViewHSize >= vMacScreenWidth) {
-				ViewHStart = 0;
-				ViewHSize = vMacScreenWidth;
-			} else {
-				ViewHSize &= ~ 1;
-			}
-			if (ViewVSize >= vMacScreenHeight) {
-				ViewVStart = 0;
-				ViewVSize = vMacScreenHeight;
-			} else {
-				ViewVSize &= ~ 1;
-			}
-
-			if (wr > NewWindowWidth) {
-				hOffset = (wr - NewWindowWidth) / 2;
-			} else {
-				hOffset = 0;
-			}
-			if (hr > NewWindowHeight) {
-				vOffset = (hr - NewWindowHeight) / 2;
-			} else {
-				vOffset = 0;
-			}
-		}
-#endif
-
-#if 0 != vMacScreenDepth
-		ColorModeWorks = trueblnr;
-#endif
-
-		v = trueblnr;
-	}
-
-	return v;
-}
-
-LOCALPROC CloseMainWindow(void)
-{
-	/*
-		OSGLUxxx common:
-		Dispose of anything set up by CreateMainWindow.
-	*/
-
-	if (NULL != my_format) {
-		#if SDL_MAJOR_VERSION <= 2
-		SDL_FreeFormat(my_format);
-		#endif
-		my_format = NULL;
-	}
-
-	if (NULL != my_texture) {
-		SDL_DestroyTexture(my_texture);
-		my_texture = NULL;
-	}
-
-	if (NULL != my_renderer) {
-		SDL_DestroyRenderer(my_renderer);
-		my_renderer = NULL;
-	}
-
-	if (NULL != my_main_wind) {
-		SDL_DestroyWindow(my_main_wind);
-		my_main_wind = NULL;
-	}
-}
-
-#if EnableRecreateW
-LOCALPROC ZapMyWState(void)
-{
-	my_main_wind = NULL;
-	my_renderer = NULL;
-	my_texture = NULL;
-	my_format = NULL;
-}
-#endif
-
-#if EnableRecreateW
-struct MyWState {
-#if MayFullScreen
-	ui4r f_ViewHSize;
-	ui4r f_ViewVSize;
-	ui4r f_ViewHStart;
-	ui4r f_ViewVStart;
-	int f_hOffset;
-	int f_vOffset;
-#endif
-#if VarFullScreen
-	blnr f_UseFullScreen;
-#endif
-#if EnableMagnify
-	blnr f_UseMagnify;
-#endif
-#if MayNotFullScreen
-	int f_CurWinIndx;
-#endif
-	SDL_Window *f_my_main_wind;
-	SDL_Renderer *f_my_renderer;
-	SDL_Texture *f_my_texture;
-	#if SDL_MAJOR_VERSION >= 3
-	const SDL_PixelFormatDetails
-	#else
-	SDL_PixelFormat
-	#endif
-	*f_my_format;
-};
-typedef struct MyWState MyWState;
-#endif
-
-#if EnableRecreateW
-LOCALPROC GetMyWState(MyWState *r)
-{
-#if MayFullScreen
-	r->f_ViewHSize = ViewHSize;
-	r->f_ViewVSize = ViewVSize;
-	r->f_ViewHStart = ViewHStart;
-	r->f_ViewVStart = ViewVStart;
-	r->f_hOffset = hOffset;
-	r->f_vOffset = vOffset;
-#endif
-#if VarFullScreen
-	r->f_UseFullScreen = UseFullScreen;
-#endif
-#if EnableMagnify
-	r->f_UseMagnify = UseMagnify;
-#endif
-#if MayNotFullScreen
-	r->f_CurWinIndx = CurWinIndx;
-#endif
-	r->f_my_main_wind = my_main_wind;
-	r->f_my_renderer = my_renderer;
-	r->f_my_texture = my_texture;
-	r->f_my_format = my_format;
-}
-#endif
-
-#if EnableRecreateW
-LOCALPROC SetMyWState(MyWState *r)
-{
-#if MayFullScreen
-	ViewHSize = r->f_ViewHSize;
-	ViewVSize = r->f_ViewVSize;
-	ViewHStart = r->f_ViewHStart;
-	ViewVStart = r->f_ViewVStart;
-	hOffset = r->f_hOffset;
-	vOffset = r->f_vOffset;
-#endif
-#if VarFullScreen
-	UseFullScreen = r->f_UseFullScreen;
-#endif
-#if EnableMagnify
-	UseMagnify = r->f_UseMagnify;
-#endif
-#if MayNotFullScreen
-	CurWinIndx = r->f_CurWinIndx;
-#endif
-	my_main_wind = r->f_my_main_wind;
-	my_renderer = r->f_my_renderer;
-	my_texture = r->f_my_texture;
-	my_format = r->f_my_format;
-}
-#endif
-
-#if VarFullScreen && EnableMagnify
-enum {
-	kWinStateWindowed,
-#if EnableMagnify
-	kWinStateFullScreen,
-#endif
-	kNumWinStates
-};
-#endif
-
-#if VarFullScreen && EnableMagnify
-LOCALVAR int WinMagStates[kNumWinStates];
-#endif
-
-#if EnableRecreateW
-LOCALFUNC blnr ReCreateMainWindow(void)
-{
-	/*
-		OSGLUxxx common:
-		Like CreateMainWindow (which it calls), except may be
-		called when already have window, without CloseMainWindow
-		being called first. (Usually with different
-		values of WantMagnify and WantFullScreen than
-		on the previous call.)
-
-		If there is existing window, and fail to create
-		the new one, then existing window must be left alone,
-		in valid state. (and return falseblnr. otherwise,
-		if succeed, return trueblnr)
-
-		i.e. can allocate the new one before disposing
-		of the old one.
-	*/
-
-	MyWState old_state;
-	MyWState new_state;
-#if HaveWorkingWarp
-	blnr HadCursorHidden = HaveCursorHidden;
-#endif
-#if VarFullScreen && EnableMagnify
-	int OldWinState =
-		UseFullScreen ? kWinStateFullScreen : kWinStateWindowed;
-	int OldMagState =
-		UseMagnify ? kMagStateMagnifgy : kMagStateNormal;
-
-	WinMagStates[OldWinState] =
-		OldMagState;
-#endif
-
-#if VarFullScreen
-	if (! UseFullScreen)
-#endif
-#if MayNotFullScreen
-	{
-		SDL_GetWindowPosition(my_main_wind,
-			&WinPositionsX[CurWinIndx],
-			&WinPositionsY[CurWinIndx]);
-		HavePositionWins[CurWinIndx] = trueblnr;
-	}
-#endif
-
-	ForceShowCursor(); /* hide/show cursor api is per window */
-
-#if MayFullScreen
-	if (GrabMachine) {
-		GrabMachine = falseblnr;
-		UngrabMachine();
-	}
-#endif
-
-	GetMyWState(&old_state);
-
-	ZapMyWState();
-
-#if EnableMagnify
-	UseMagnify = WantMagnify;
-#endif
-#if VarFullScreen
-	UseFullScreen = WantFullScreen;
-#endif
-
-	if (! CreateMainWindow()) {
-		CloseMainWindow();
-		SetMyWState(&old_state);
-
-		/* avoid retry */
-#if VarFullScreen
-		WantFullScreen = UseFullScreen;
-#endif
-#if EnableMagnify
-		WantMagnify = UseMagnify;
-#endif
-
-	} else {
-		GetMyWState(&new_state);
-		SetMyWState(&old_state);
-		CloseMainWindow();
-		SetMyWState(&new_state);
-
-#if HaveWorkingWarp
-		if (HadCursorHidden) {
-			(void) MyMoveMouse(CurMouseH, CurMouseV);
-		}
-#endif
-	}
-
-	return trueblnr;
-}
-#endif
-
-#endif /* SDL_MAJOR_VERSION */
-
-
-LOCALPROC ZapWinStateVars(void)
-{
-#if SDL_MAJOR_VERSION >= 2
-#if MayNotFullScreen
-	{
-		int i;
-
-		for (i = 0; i < kNumMagStates; ++i) {
-			HavePositionWins[i] = falseblnr;
-		}
-	}
-#endif
-#if VarFullScreen && EnableMagnify
-	{
-		int i;
-
-		for (i = 0; i < kNumWinStates; ++i) {
-			WinMagStates[i] = kMagStateAuto;
-		}
-	}
-#endif
-#endif /* SDL_MAJOR_VERSION >= 2 */
+	Video_Close();
 }
 
 #if VarFullScreen
 LOCALPROC ToggleWantFullScreen(void)
 {
 	WantFullScreen = ! WantFullScreen;
-
-#if EnableMagnify && (SDL_MAJOR_VERSION >= 2)
-	{
-		int OldWinState =
-			UseFullScreen ? kWinStateFullScreen : kWinStateWindowed;
-		int OldMagState =
-			UseMagnify ? kMagStateMagnifgy : kMagStateNormal;
-		int NewWinState =
-			WantFullScreen ? kWinStateFullScreen : kWinStateWindowed;
-		int NewMagState = WinMagStates[NewWinState];
-
-		WinMagStates[OldWinState] = OldMagState;
-		if (kMagStateAuto != NewMagState) {
-			WantMagnify = (kMagStateMagnifgy == NewMagState);
-		} else {
-			WantMagnify = falseblnr;
-			if (WantFullScreen) {
-				SDL_Rect r;
-
-				if (0 == SDL_GetDisplayBounds(0, &r)) {
-					if ((r.w >= vMacScreenWidth * MyWindowScale)
-						&& (r.h >= vMacScreenHeight * MyWindowScale)
-						)
-					{
-						WantMagnify = trueblnr;
-					}
-				}
-			}
-		}
-	}
-#endif
 }
 #endif
+
 
 /* --- SavedTasks --- */
 
@@ -4871,12 +3349,6 @@ LOCALPROC CheckForSavedTasks(void)
 		MyEvtQTryRecoverFromFull();
 	}
 
-#if EnableFSMouseMotion && HaveWorkingWarp
-	if (HaveMouseMotion) {
-		MyMouseConstrain();
-	}
-#endif
-
 	if (RequestMacOff) {
 		RequestMacOff = falseblnr;
 		if (AnyDiskInserted()) {
@@ -4902,9 +3374,6 @@ LOCALPROC CheckForSavedTasks(void)
 
 	if (CurSpeedStopped != (SpeedStopped ||
 		(gBackgroundFlag && ! RunInBackground
-#if EnableAutoSlow && 0
-			&& (QuietSubTicks >= 4092)
-#endif
 		)))
 	{
 		CurSpeedStopped = ! CurSpeedStopped;
@@ -4919,17 +3388,11 @@ LOCALPROC CheckForSavedTasks(void)
 		MacMsgDisplayOn();
 	}
 
-#if EnableRecreateW
-	if (0
-#if EnableMagnify
-		|| (UseMagnify != WantMagnify)
-#endif
 #if VarFullScreen
-		|| (UseFullScreen != WantFullScreen)
-#endif
-		)
-	{
-		(void) ReCreateMainWindow();
+	if (UseFullScreen != WantFullScreen) {
+		UseFullScreen = WantFullScreen;
+		Video_SetFullscreen(UseFullScreen);
+		NeedWholeScreenDraw = trueblnr;
 	}
 #endif
 
@@ -5153,7 +3616,6 @@ LOCALPROC ZapOSGLUVars(void)
 	*/
 
 	InitDrives();
-	ZapWinStateVars();
 }
 
 LOCALPROC ReserveAllocAll(void)
@@ -5170,7 +3632,6 @@ LOCALPROC ReserveAllocAll(void)
 		vMacScreenNumBytes, 5, falseblnr);
 #endif
 
-	ReserveAllocOneBlock(&CLUT_final, CLUT_finalsz, 5, falseblnr);
 #if MySoundEnabled
 	ReserveAllocOneBlock((ui3p *)&TheSoundBuffer,
 		dbhBufferSize, 5, falseblnr);

@@ -38,6 +38,12 @@ static std::vector<std::string> boot_order;
 static std::string rom;
 static int speed = 1;
 static bool full_screen = false;
+static float scale_factor = 1.0f;
+static bool integer_scaling = false;
+static bool nearest = false;
+static bool vsync = false;
+static const char *const renderer_names[] = { "opengl", "software", "vulkan" };
+static int renderer_choice = 0;
 static bool sound = true;
 static bool show_at_start = true;
 
@@ -77,6 +83,18 @@ static void load_settings(void)
 			speed = std::max(0, std::min(NUM_SPEEDS - 1, atoi(value)));
 		} else if (!strcmp(line, "fullscreen")) {
 			full_screen = atoi(value) != 0;
+		} else if (!strcmp(line, "scale")) {
+			scale_factor = std::max(1.0f, std::min(4.0f, strtof(value, NULL)));
+		} else if (!strcmp(line, "integerscaling")) {
+			integer_scaling = atoi(value) != 0;
+		} else if (!strcmp(line, "nearest")) {
+			nearest = atoi(value) != 0;
+		} else if (!strcmp(line, "vsync")) {
+			vsync = atoi(value) != 0;
+		} else if (!strcmp(line, "renderer")) {
+			for (int i = 0; i < IM_ARRAYSIZE(renderer_names); i++)
+				if (!strcmp(value, renderer_names[i]))
+					renderer_choice = i;
 		} else if (!strcmp(line, "sound")) {
 			sound = atoi(value) != 0;
 		} else if (!strcmp(line, "showsettings")) {
@@ -106,6 +124,9 @@ static bool save_settings(void)
 		fprintf(f, "rom %s\n", rom.c_str());
 	fprintf(f, "speed %d\nfullscreen %d\nsound %d\nshowsettings %d\n",
 		speed, full_screen, sound, show_at_start);
+	fprintf(f, "scale %g\nintegerscaling %d\nnearest %d\nvsync %d\nrenderer %s\n",
+		(double)scale_factor, integer_scaling, nearest, vsync,
+		renderer_names[renderer_choice]);
 	for (const volume_t &v : volumes)
 		fprintf(f, "disk %d%d %s\n", v.on, v.boot, v.path.c_str());
 	bool ok = !ferror(f);
@@ -275,6 +296,21 @@ static void draw_video_pane(void)
 	if (ImGui::RadioButton("Full screen", full_screen))
 		full_screen = true;
 
+	float width = 260 * ImGui::GetFontSize() / 15.0f;
+	ImGui::SetNextItemWidth(width / 3);
+	if (ImGui::InputFloat("Scale factor", &scale_factor, 0.0f, 0.0f, "%g"))
+		scale_factor = std::max(1.0f, std::min(4.0f, scale_factor));
+	ImGui::Checkbox("Integer Scaling", &integer_scaling);
+	ImGui::SameLine();
+	ImGui::Checkbox("Nearest", &nearest);
+
+	static const char *const renderer_labels[] = {
+		"OpenGL (default)", "Software", "Vulkan" };
+	ImGui::SetNextItemWidth(width);
+	ImGui::Combo("Renderer", &renderer_choice, renderer_labels,
+		IM_ARRAYSIZE(renderer_labels));
+	ImGui::SameLine();
+	ImGui::Checkbox("VSync", &vsync);
 	ImGui::SeparatorText("Audio");
 	ImGui::Checkbox("Enable sound output", &sound);
 }
@@ -458,6 +494,16 @@ const char *Settings_Disk(int i)
 int Settings_Speed(void)
 {
 	return speed;
+}
+
+void Settings_Video(video_options *options)
+{
+	options->scale = scale_factor;
+	options->fullscreen = full_screen;
+	options->integer_scaling = integer_scaling;
+	options->nearest = nearest;
+	options->vsync = vsync;
+	options->renderer = renderer_names[renderer_choice];
 }
 
 int Settings_FullScreen(void)

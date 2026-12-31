@@ -46,10 +46,8 @@
 #define WantInitFullScreen 0
 #define MayFullScreen 1
 #define MayNotFullScreen 1
-#define WantInitMagnify 1
-#define EnableMagnify 1
-#define MyWindowScale 2
-#define WantInitRunInBackground 0
+#define EnableMagnify 0
+#define WantInitRunInBackground 1
 #define WantInitNotAutoSlow 0
 #define WantInitSpeedValue 1 /* Mac II; see PROGMAIN.c */
 #define WantEnblCtrlInt 1
