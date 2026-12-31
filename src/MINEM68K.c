@@ -6982,6 +6982,30 @@ LOCALIPROC DoCodeTas(void)
 
 LOCALIPROC DoCodeFdefault(void)
 {
+#if Use68020
+	if (0 == V_regs.s) {
+		/*
+			cpSAVE and cpRESTORE are privileged even when there is
+			no such coprocessor, if the addressing mode is valid
+		*/
+		ui4r opcode = ((ui4r)(V_regs.CurDecOpY.v[0].AMd) << 8)
+			| V_regs.CurDecOpY.v[0].ArgDat;
+		ui4r type = opcode & 0x01C0;
+		ui4r mode = (opcode >> 3) & 7;
+		ui4r reg = opcode & 7;
+
+		if (((0x0100 == type) && ((2 == mode)
+				|| (4 == mode) || (5 == mode) || (6 == mode)
+				|| ((7 == mode) && (reg <= 1))))
+			|| ((0x0140 == type) && ((2 == mode)
+				|| (3 == mode) || (5 == mode) || (6 == mode)
+				|| ((7 == mode) && (reg <= 3)))))
+		{
+			DoPrivilegeViolation();
+			return;
+		}
+	}
+#endif
 	BackupPC();
 	Exception(0xB);
 }
@@ -7336,8 +7360,20 @@ LOCALPROC DoMOVES(void)
 	} else {
 		ui4b extra = nextiword_nm();
 		if (extra & 0x0800) {
+			/*
+				address first: a register stored through its own
+				(An)+ or -(An) is written already stepped
+			*/
+			CPTR addr = DecodeDst();
 			ui5b src = V_regs.regs[(extra >> 12) & 0x0F];
-			DecodeSetDstValue(src);
+
+			if (V_regs.CurDecOpY.v[0].ArgDat == 2) {
+				put_word(addr, src);
+			} else if (V_regs.CurDecOpY.v[0].ArgDat < 2) {
+				put_byte(addr, src);
+			} else {
+				put_long(addr, src);
+			}
 		} else {
 			ui5r srcvalue = DecodeGetDstValue();
 			ui5b rr = (extra >> 12) & 7;

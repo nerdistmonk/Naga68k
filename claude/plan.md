@@ -100,10 +100,8 @@ What still differs (none judged worth fixing for Mac software):
   address.
 - Three `RTE` stack cases: the missing master stack. `MULL.L` with reserved
   bits set: officially undefined. `MOVEC`: a fault in the test tool.
-- Two real, rare faults, not fixed (the user has not said whether to):
-  `MOVES` stores the wrong value when a register writes itself through its own
-  address, and a coprocessor opcode from user mode raises the wrong exception
-  (FS-UAE expects privilege violation).
+- One rare leftover, not fixed: a few invalid `F23D` words in user mode raise
+  illegal instruction where FS-UAE (no FPU there) expects F-line.
 
 Interrupt, FPU and odd-vector test sets are not set up. An FPU comparison was
 judged low priority.

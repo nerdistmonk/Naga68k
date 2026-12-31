@@ -39,8 +39,11 @@ test program for it, before being fixed.
   (386634b).
 - The accepted opcodes match (A-line and F-line are not compared).
 - `EXTSRC` and `EXTDST`, the 68020's richer addressing modes, match exactly.
-- On the basic set, differences went from about 90,000 to 76,144 of 3,597,028.
+- On the basic set, differences went from about 90,000 to 74,216 of 3,597,028.
   What is left is listed in `claude/plan.md`.
+- `MOVES` of a register through its own `(An)+` or `-(An)` now stores the
+  stepped value, and a coprocessor save or restore from user mode now raises
+  privilege violation for any coprocessor (2026-12-31).
 
 ## Real programs on System 7.5.3 (2026-12-31)
 
