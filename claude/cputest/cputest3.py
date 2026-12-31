@@ -13,10 +13,10 @@ def find():
 addr = find()
 if addr is None: print('none'); sys.exit(1)
 with open(f'/proc/{pid}/mem', 'r+b', 0) as mem:
-    mem.seek(addr); blk = mem.read(32 + 4 * 70)
+    mem.seek(addr); blk = mem.read(32 + 4 * 71)
     if mode == 'status': print(blk[8:12].decode('latin-1')); sys.exit(0)
     if mode == 'go': mem.seek(addr + 8); mem.write(b'GO!!'); print('go'); sys.exit(0)
-R = struct.unpack('>70I', blk[32:32 + 280])
+R = struct.unpack('>71I', blk[32:32 + 284])
 bad = 0
 def chk(name, got, want):
     global bad
@@ -39,6 +39,7 @@ chk('T0 SUBQ not traced (PC - ANDI)', int(R[9] == 0), 0)
 chk('T0 ANDI to SR traced (PC - next)', R[10], 0)
 chk('T0 trace count over compiled code', R[25], 6)
 chk('T1 trace count over compiled code', R[26], 11)
+chk('T0 FPU branches traced', R[70], 5)
 chk('odd JMP exception', R[11], 0x200c if c40 else 0xb00c)
 chk('odd JMP ran on', R[12], 0)
 chk('BCHG D0,(d16,PC) exception', R[13], 0x10)

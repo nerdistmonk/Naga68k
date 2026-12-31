@@ -22,6 +22,6 @@ static inline uae_u32 get_disp_ea_020(uae_u32 base, uae_u32 dp)
 	{ return CPU_IndexedEA(base, dp); }
 static inline void op_illg(uae_u32) { CPU_LineF(); }
 static inline void Exception(int nr, uaecptr oldpc) { CPU_Exception(nr, oldpc); }
-static inline void check_t0_trace(void) {}
+static inline void check_t0_trace(void) { CPU_TraceFlow(); }
 
 #endif

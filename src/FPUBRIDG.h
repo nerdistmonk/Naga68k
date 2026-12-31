@@ -36,6 +36,8 @@ uint32_t CPU_NextWord(void);
 uint32_t CPU_NextLong(void);
 uint32_t CPU_GetPC(void);
 void CPU_SetPC(uint32_t pc);
+/* a taken FBcc or FDBcc, for T0 trace */
+void CPU_TraceFlow(void);
 /* the extension word dp has already been fetched */
 uint32_t CPU_IndexedEA(uint32_t base, uint32_t dp);
 void CPU_LineF(void);

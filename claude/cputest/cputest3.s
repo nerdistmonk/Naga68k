@@ -240,6 +240,26 @@ c22:	moveq	#22*4,%d6
 	andi.w	#0x3fff,%sr
 	clr.l	32+27*4(%a4)
 
+| ---- slot 70: traces counted under T0 over FPU branches: only the taken ones
+| and the ANDI trace, even when the target is the next instruction (5)
+	lea	32+70*4(%a4),%a0
+	clr.l	(%a0)
+	move.l	%a0,32+27*4(%a4)
+	moveq	#1,%d0
+	ori.w	#0x4000,%sr
+	.short	0xF28F,0x0004		| FBT.W over the nop: traced
+	nop
+	.short	0xF280,0x0002		| FBF.W to the next: not taken
+	.short	0xF28F,0x0002		| FBT.W to the next: traced
+	.short	0xF2CF,0x0000,0x0006	| FBT.L over the nop: traced
+	nop
+	.short	0xF248,0x0000,0xFFFC	| FDBF D0 to itself: taken once, then ends
+	.short	0xF248,0x000F,0x0002	| FDBT: condition true, not taken
+	moveq	#0,%d0
+	.short	0xF248,0x0000,0x0002	| FDBF ends, its target the next
+	andi.w	#0x3fff,%sr
+	clr.l	32+27*4(%a4)
+
 	move.l	(%sp)+,0xa0(%a3)
 	move.l	(%sp)+,0x24(%a3)
 	move.l	(%sp)+,0x10(%a3)
