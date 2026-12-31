@@ -44,6 +44,8 @@ test program for it, before being fixed.
 - `MOVES` of a register through its own `(An)+` or `-(An)` now stores the
   stepped value, and a coprocessor save or restore from user mode now raises
   privilege violation for any coprocessor (2026-12-31).
+- T0 trace (trace on change of flow) is emulated: taken branches, jumps, calls,
+  returns, SR and CCR logic writes, and instruction traps (2026-12-31).
 
 ## Real programs on System 7.5.3 (2026-12-31)
 

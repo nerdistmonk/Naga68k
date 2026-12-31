@@ -67,11 +67,23 @@ LOCALIPROC DoCodeFPU_Scc(void)
 	FPU_Scc(opcode, CPU_NextWord());
 }
 
+/* the FPU sets the PC itself, so see whether it went to the branch target */
+LOCALPROC FPU_TraceBranch(CPTR target)
+{
+	if (m68k_getpc() == target) {
+		TraceFlow();
+	}
+}
+
 LOCALIPROC DoCodeFPU_DBcc(void)
 {
 	ui4r opcode = FPU_Opcode();
+	ui5r extra = CPU_NextWord();
+	CPTR pc = m68k_getpc();
+	ui5r disp = do_get_mem_word(V_pc_p);
 
-	FPU_DBcc(opcode, CPU_NextWord());
+	FPU_DBcc(opcode, extra);
+	FPU_TraceBranch(pc + (ui5r)(si5r)(si4b)disp);
 }
 
 /* the decoder sends all of mode 7 here, including FScc to (xxx).W and .L */
@@ -101,16 +113,20 @@ LOCALIPROC DoCodeFPU_FBccW(void)
 {
 	ui4r opcode = FPU_Opcode();
 	CPTR pc = m68k_getpc();
+	ui5r disp = CPU_NextWord();
 
-	FPU_Bcc(opcode, pc, CPU_NextWord());
+	FPU_Bcc(opcode, pc, disp);
+	FPU_TraceBranch(pc + (ui5r)(si5r)(si4b)disp);
 }
 
 LOCALIPROC DoCodeFPU_FBccL(void)
 {
 	ui4r opcode = FPU_Opcode();
 	CPTR pc = m68k_getpc();
+	ui5r disp = nextilong();
 
-	FPU_Bcc(opcode, pc, nextilong());
+	FPU_Bcc(opcode, pc, disp);
+	FPU_TraceBranch(pc + disp);
 }
 
 /* FSAVE and FRESTORE are privileged and allow fewer addressing modes */

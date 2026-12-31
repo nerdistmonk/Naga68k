@@ -4047,6 +4047,16 @@ LOCALIPROC DoCodeTst(void)
 	HaveSetUpFlags();
 }
 
+/* T0 trace: called by instructions that change the flow or write the SR */
+LOCALINLINEPROC TraceFlow(void)
+{
+#if Use68020
+	if (my_cond_rare(0 != V_regs.t0)) {
+		V_regs.TracePending = trueblnr;
+	}
+#endif
+}
+
 LOCALIPROC DoCodeBraB(void)
 {
 	si5r offset = (si5r)(si3b)(ui3b)(V_regs.CurDecOpY.v[1].ArgDat);
@@ -4059,6 +4069,7 @@ LOCALIPROC DoCodeBraB(void)
 	}
 #endif
 
+	TraceFlow();
 	V_pc_p = s;
 
 #if USE_PCLIMIT
@@ -4083,6 +4094,7 @@ LOCALIPROC DoCodeBraW(void)
 	}
 #endif
 
+	TraceFlow();
 	V_pc_p = s;
 
 #if USE_PCLIMIT
@@ -4447,6 +4459,7 @@ LOCALIPROC DoCodeJsr(void)
 
 	m68k_areg(7) -= 4;
 	put_long(m68k_areg(7), m68k_getpc());
+	TraceFlow();
 	JumpTo(DstAddr, DstAddr); /* JSR stacks the target, not itself */
 }
 
@@ -4472,6 +4485,7 @@ LOCALIPROC DoCodeRts(void)
 	CPTR insn = m68k_getpc() - 2;
 	ui5r NewPC = get_long(m68k_areg(7));
 	m68k_areg(7) += 4;
+	TraceFlow();
 	JumpTo(NewPC, insn);
 }
 
@@ -4486,6 +4500,7 @@ LOCALIPROC DoCodeJmp(void)
 	if ((amd >= kAMdAIndexB) && (amd <= kAMdAIndexL)) {
 		insn += 6;
 	}
+	TraceFlow();
 	JumpTo(DstAddr, insn);
 }
 
@@ -4596,9 +4611,6 @@ LOCALPROC my_reg_call m68k_setSR(ui4rr newsr)
 	V_regs.t1 = (newsr >> 15) & 1;
 #if Use68020
 	V_regs.t0 = (newsr >> 14) & 1;
-	if (V_regs.t0 != 0) {
-		ReportAbnormalID(0x0105, "t0 flag set in m68k_setSR");
-	}
 #endif
 	V_regs.s = (newsr >> 13) & 1;
 #if Use68020
@@ -4624,7 +4636,12 @@ LOCALPROC my_reg_call m68k_setSR(ui4rr newsr)
 		SetExternalInterruptPending();
 	}
 
-	if (V_regs.t1 != 0) {
+	if (V_regs.t1 != 0
+#if Use68020
+		|| V_regs.t0 != 0
+#endif
+		)
+	{
 		NeedToGetOut();
 	} else {
 		/* V_regs.TracePending = falseblnr; */
@@ -4668,6 +4685,12 @@ LOCALPROC my_reg_call ExceptionTo(CPTR newpc
 			break;
 	}
 	/* if V_regs.m should make throw away stack frame */
+	if (V_regs.t0 != 0) {
+		/* instruction traps count as a change of flow for T0 */
+		if ((nr >= 5 && nr <= 7) || (nr >= 32 && nr <= 47)) {
+			V_regs.TracePending = trueblnr;
+		}
+	}
 #endif
 	m68k_areg(7) -= 4;
 	put_long(m68k_areg(7), m68k_getpc());
@@ -6401,7 +6424,10 @@ LOCALIPROC DoCodeMoveEaSR(void)
 	if (0 == V_regs.s) {
 		DoPrivilegeViolation();
 	} else {
-		m68k_setSR(DecodeGetDstValue());
+		ui5r NewSR = DecodeGetDstValue();
+
+		TraceFlow();
+		m68k_setSR(NewSR);
 	}
 }
 
@@ -6412,6 +6438,7 @@ LOCALIPROC DoCodeOrISR(void)
 	} else {
 		V_regs.SrcVal = nextiword_nm();
 
+		TraceFlow();
 		m68k_setSR(m68k_getSR() | V_regs.SrcVal);
 	}
 }
@@ -6423,6 +6450,7 @@ LOCALIPROC DoCodeAndISR(void)
 	} else {
 		V_regs.SrcVal = nextiword_nm();
 
+		TraceFlow();
 		m68k_setSR(m68k_getSR() & V_regs.SrcVal);
 	}
 }
@@ -6434,6 +6462,7 @@ LOCALIPROC DoCodeEorISR(void)
 	} else {
 		V_regs.SrcVal = nextiword_nm();
 
+		TraceFlow();
 		m68k_setSR(m68k_getSR() ^ V_regs.SrcVal);
 	}
 }
@@ -6442,6 +6471,7 @@ LOCALIPROC DoCodeOrICCR(void)
 {
 	V_regs.SrcVal = nextiword_nm();
 
+	TraceFlow();
 	m68k_setCR(m68k_getCR() | V_regs.SrcVal);
 }
 
@@ -6449,6 +6479,7 @@ LOCALIPROC DoCodeAndICCR(void)
 {
 	V_regs.SrcVal = nextiword_nm();
 
+	TraceFlow();
 	m68k_setCR(m68k_getCR() & V_regs.SrcVal);
 }
 
@@ -6456,6 +6487,7 @@ LOCALIPROC DoCodeEorICCR(void)
 {
 	V_regs.SrcVal = nextiword_nm();
 
+	TraceFlow();
 	m68k_setCR(m68k_getCR() ^ V_regs.SrcVal);
 }
 
@@ -6749,6 +6781,7 @@ LOCALIPROC DoCodeRte(void)
 		}
 #endif
 		m68k_areg(7) = stackp;
+		TraceFlow(); /* the T0 from before this RTE */
 		m68k_setSR(NewSR);
 #if Use68020
 		JumpTo(NewPC, insn);
@@ -6914,6 +6947,7 @@ LOCALIPROC DoCodeRtr(void)
 	stackp += 4;
 	m68k_areg(7) = stackp;
 	m68k_setCR(NewCR);
+	TraceFlow();
 	JumpTo(NewPC, insn + 2);
 }
 
@@ -7071,6 +7105,7 @@ LOCALIPROC DoCodeBraL(void)
 	}
 #endif
 
+	TraceFlow();
 	V_pc_p = s;
 
 #if USE_PCLIMIT
@@ -7116,6 +7151,7 @@ LOCALIPROC DoCodeBsrL(void)
 		AddressError(m68k_getpc() + offset, m68k_getpc() - 6);
 		return;
 	}
+	TraceFlow();
 	V_pc_p = s;
 
 #if USE_PCLIMIT
@@ -7810,6 +7846,7 @@ LOCALIPROC DoCodeRtd(void)
 	/* ReportAbnormal("RTD"); */
 	/* used by Sys 7.5.5 boot */
 	m68k_areg(7) += (4 + offs);
+	TraceFlow();
 	JumpTo(NewPC, insn);
 }
 #endif
@@ -8812,6 +8849,16 @@ GLOBALPROC m68k_go_nCycles(ui5b n)
 		if (V_regs.t1 != 0) {
 			do_trace();
 		}
+#if Use68020
+		else if (V_regs.t0 != 0) {
+			/*
+				single step too, but only an instruction that calls
+				TraceFlow leaves a trace pending
+			*/
+			V_regs.TraceAddr = m68k_getpc();
+			NeedToGetOut();
+		}
+#endif
 		m68k_go_MaxCycles();
 		V_MaxCyclesToGo += V_regs.MoreCyclesToGo;
 		V_regs.MoreCyclesToGo = 0;

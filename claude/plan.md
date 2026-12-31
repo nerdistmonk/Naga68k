@@ -48,7 +48,6 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 4. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
    A normal build shows 23: `OSGLUSDL.c` 12, `MINEM68K.c` 8, `M68KITAB.c` 2,
    `SONYEMDV.c` 1.
-5. **T0 trace:** not emulated; fails the CPU tests.
 
 ## Speed
 
@@ -79,7 +78,7 @@ dropped.
 Test programs, on System 6.0.8, all run after the last CPU fix:
 
 - `cputest` to `cputest13` fail only on: 030/040 features (`PMOVE`, `CACR` ED),
-  `CALLM`/`RTM` (accepted, but they do nothing), M bit, T0 trace.
+  `CALLM`/`RTM` (accepted, but they do nothing), M bit.
 - `fputest2` to `fputest8` fail only on `fputest5` check 37 (how 2^-140 is
   stored), as basilisk68k does.
 - The tests up to `cputest6` and `fputest7` were written for basilisk68k on a
@@ -94,7 +93,7 @@ What still differs (none judged worth fixing for Mac software):
 
 - Flags Motorola leaves undefined: `CHK`, `CHK2`, divide by zero or overflow,
   BCD arithmetic.
-- M bit and T0 trace (see above).
+- M bit (see above).
 - Address errors (only a crashing program sees these): frame contents, the PC
   after `DBcc`/`JMP`, and `BSR`/`JSR` to an odd address still push the return
   address.
