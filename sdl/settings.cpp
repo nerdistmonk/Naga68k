@@ -1,0 +1,471 @@
+/*
+ *  settings.cpp - saved settings and the settings window shown before boot
+ *
+ *  The layout follows basilisk68k's preferences editor. Only settings that
+ *  work in Naga68k are shown.
+ */
+
+#include "settings.h"
+#include "imgui_app.h"
+#include "imgui.h"
+
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#define MAX_DRIVES 6	/* NumDrives in the emulator */
+
+struct volume_t {
+	std::string path;
+	bool on;
+	bool boot;
+};
+
+static const char *const speed_names[] = {
+	"Macintosh 128K", "Macintosh II", "Macintosh IIci",
+	"Macintosh Llama (4x)", "Macintosh Cheetah (8x)",
+	"Macintosh Lightning (16x)", "Unlimited"
+};
+#define NUM_SPEEDS ((int)(sizeof speed_names / sizeof speed_names[0]))
+
+static std::vector<volume_t> volumes;
+static std::vector<std::string> boot_order;
+static std::string rom;
+static int speed = 1;
+static bool full_screen = false;
+static bool sound = true;
+static bool show_at_start = true;
+
+static int selected_volume = -1;
+static bool start_requested = false;
+static bool quit_requested = false;
+
+/*
+ *  The settings file: one "key value" pair per line
+ */
+
+static std::string settings_dir(void)
+{
+	const char *config = getenv("XDG_CONFIG_HOME");
+	if (config && config[0] == '/')
+		return std::string(config) + "/naga68k";
+	const char *home = getenv("HOME");
+	return std::string(home ? home : ".") + "/.config/naga68k";
+}
+
+static void load_settings(void)
+{
+	FILE *f = fopen((settings_dir() + "/settings").c_str(), "r");
+	if (!f)
+		return;
+	char *line = NULL;
+	size_t size = 0;
+	while (getline(&line, &size, f) > 0) {
+		line[strcspn(line, "\n")] = 0;
+		char *value = strchr(line, ' ');
+		if (!value)
+			continue;
+		*value++ = 0;
+		if (!strcmp(line, "rom")) {
+			rom = value;
+		} else if (!strcmp(line, "speed")) {
+			speed = std::max(0, std::min(NUM_SPEEDS - 1, atoi(value)));
+		} else if (!strcmp(line, "fullscreen")) {
+			full_screen = atoi(value) != 0;
+		} else if (!strcmp(line, "sound")) {
+			sound = atoi(value) != 0;
+		} else if (!strcmp(line, "showsettings")) {
+			show_at_start = atoi(value) != 0;
+		} else if (!strcmp(line, "disk") && value[0] && value[1] && value[2] && value[3]) {
+			/* disk <on><boot> <path>, such as "disk 10 /path" */
+			volumes.push_back({ value + 3, value[0] == '1', value[1] == '1' });
+		}
+	}
+	free(line);
+	fclose(f);
+}
+
+static bool save_settings(void)
+{
+	std::string dir = settings_dir();
+	std::string parent = dir.substr(0, dir.rfind('/'));
+	mkdir(parent.c_str(), 0777);
+	mkdir(dir.c_str(), 0777);
+
+	std::string path = dir + "/settings";
+	std::string temp = path + ".new";
+	FILE *f = fopen(temp.c_str(), "w");
+	if (!f)
+		return false;
+	if (!rom.empty())
+		fprintf(f, "rom %s\n", rom.c_str());
+	fprintf(f, "speed %d\nfullscreen %d\nsound %d\nshowsettings %d\n",
+		speed, full_screen, sound, show_at_start);
+	for (const volume_t &v : volumes)
+		fprintf(f, "disk %d%d %s\n", v.on, v.boot, v.path.c_str());
+	bool ok = !ferror(f);
+	ok = (fclose(f) == 0) && ok;
+	return ok && rename(temp.c_str(), path.c_str()) == 0;
+}
+
+static void save_or_report(void)
+{
+	if (!save_settings())
+		imgui_message_box("Error", "The settings could not be saved.", "OK");
+}
+
+/*
+ *  Disks
+ */
+
+static void add_volume(const std::string &path)
+{
+	for (const volume_t &v : volumes)
+		if (v.path == path)
+			return;
+	volumes.push_back({ path, true, volumes.empty() });
+	selected_volume = (int)volumes.size() - 1;
+}
+
+/* Never overwrites: an existing file could be a disk with data on it */
+static bool create_volume(const std::string &path, int megabytes)
+{
+	FILE *f = fopen(path.c_str(), "wbx");
+	if (!f)
+		return false;
+	bool ok = ftruncate(fileno(f), (off_t)megabytes << 20) == 0;
+	ok = (fclose(f) == 0) && ok;
+	if (!ok)
+		remove(path.c_str());
+	return ok;
+}
+
+static void ask_create_volume(const std::string &path)
+{
+	static int megabytes;
+	megabytes = 20;
+	imgui_modal_open("Create disk", [path]() {
+		ImGui::Text("%s", path.c_str());
+		ImGui::InputInt("Size in MB", &megabytes, 1, 10);
+		megabytes = std::max(1, std::min(2047, megabytes));
+		bool done = false;
+		if (ImGui::Button("Create", ImVec2(100, 0))) {
+			if (create_volume(path, megabytes))
+				add_volume(path);
+			else
+				imgui_message_box("Error", strerror(errno), "OK");
+			done = true;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Cancel", ImVec2(100, 0)))
+			done = true;
+		return done;
+	});
+}
+
+static std::string size_text(const std::string &path)
+{
+	struct stat st;
+	if (stat(path.c_str(), &st) != 0)
+		return "missing";
+	return imgui_format_size((uint64_t)st.st_size);
+}
+
+static void draw_volumes_pane(void)
+{
+	int move_from = -1, move_to = -1;
+	float scale = ImGui::GetFontSize() / 15.0f;
+
+	if (ImGui::BeginTable("volumes", 4, ImGuiTableFlags_Borders
+		| ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
+		ImVec2(0, 220 * scale)))
+	{
+		ImGui::TableSetupScrollFreeze(0, 1);
+		ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, 30 * scale);
+		ImGui::TableSetupColumn("Location");
+		ImGui::TableSetupColumn("Boot", ImGuiTableColumnFlags_WidthFixed, 40 * scale);
+		ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 90 * scale);
+		ImGui::TableHeadersRow();
+		for (int i = 0; i < (int)volumes.size(); i++) {
+			volume_t &v = volumes[i];
+			ImGui::PushID(i);
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(1);
+			if (ImGui::Selectable(v.path.c_str(), selected_volume == i,
+				ImGuiSelectableFlags_SpanAllColumns
+					| ImGuiSelectableFlags_AllowOverlap,
+				ImVec2(0, ImGui::GetFrameHeight())))
+			{
+				selected_volume = i;
+			}
+			if (ImGui::BeginDragDropSource()) {
+				ImGui::SetDragDropPayload("VOLUME_ROW", &i, sizeof i);
+				ImGui::TextUnformatted(v.path.c_str());
+				ImGui::EndDragDropSource();
+			}
+			if (ImGui::BeginDragDropTarget()) {
+				if (const ImGuiPayload *payload =
+					ImGui::AcceptDragDropPayload("VOLUME_ROW"))
+				{
+					move_from = *(const int *)payload->Data;
+					move_to = i;
+				}
+				ImGui::EndDragDropTarget();
+			}
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Checkbox("##on", &v.on);
+			ImGui::TableSetColumnIndex(2);
+			if (ImGui::Checkbox("##boot", &v.boot) && v.boot)
+				for (volume_t &other : volumes)
+					other.boot = &other == &v;
+			ImGui::TableSetColumnIndex(3);
+			ImGui::TextUnformatted(size_text(v.path).c_str());
+			ImGui::PopID();
+		}
+		ImGui::EndTable();
+	}
+
+	if (move_from >= 0 && move_from != move_to) {
+		volume_t v = volumes[move_from];
+		volumes.erase(volumes.begin() + move_from);
+		volumes.insert(volumes.begin() + move_to, v);
+		selected_volume = move_to;
+	}
+
+	if (ImGui::Button("Add...", ImVec2(120 * scale, 0))) {
+		imgui_browse_open(IMGUI_BROWSE_OPEN_FILE, "Add disk", NULL, "Add",
+			add_volume, false, true);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Create...", ImVec2(120 * scale, 0))) {
+		imgui_browse_open(IMGUI_BROWSE_SAVE_FILE, "Create disk", NULL,
+			"Create", ask_create_volume);
+	}
+	ImGui::SameLine();
+	ImGui::BeginDisabled(selected_volume < 0
+		|| selected_volume >= (int)volumes.size());
+	if (ImGui::Button("Remove", ImVec2(120 * scale, 0))) {
+		volumes.erase(volumes.begin() + selected_volume);
+		selected_volume = -1;
+	}
+	ImGui::EndDisabled();
+
+	int enabled = (int)std::count_if(volumes.begin(), volumes.end(),
+		[](const volume_t &v) { return v.on; });
+	if (enabled > MAX_DRIVES)
+		ImGui::Text("Only the first %d disks that are on will be used.", MAX_DRIVES);
+}
+
+/*
+ *  Audio/Video and System
+ */
+
+static void draw_video_pane(void)
+{
+	ImGui::TextUnformatted("Start as:");
+	ImGui::SameLine();
+	if (ImGui::RadioButton("Window", !full_screen))
+		full_screen = false;
+	ImGui::SameLine();
+	if (ImGui::RadioButton("Full screen", full_screen))
+		full_screen = true;
+
+	ImGui::SeparatorText("Audio");
+	ImGui::Checkbox("Enable sound output", &sound);
+}
+
+static void draw_system_pane(void)
+{
+	float scale = ImGui::GetFontSize() / 15.0f;
+
+	ImGui::TextUnformatted("Model: Macintosh II");
+	ImGui::TextUnformatted("CPU: 68020 with FPU");
+	ImGui::TextUnformatted("RAM: 8MB");
+	ImGui::Spacing();
+
+	ImGui::SetNextItemWidth(260 * scale);
+	ImGui::Combo("Speed limit", &speed, speed_names, NUM_SPEEDS);
+
+	static char buf[4096];
+	snprintf(buf, sizeof buf, "%s", rom.c_str());
+	ImGui::SetNextItemWidth(380 * scale);
+	if (ImGui::InputTextWithHint("##rom", "MacII.ROM beside the emulator", buf, sizeof buf))
+		rom = buf;
+	ImGui::SameLine();
+	if (ImGui::Button("Browse...")) {
+		imgui_browse_open(IMGUI_BROWSE_OPEN_FILE, "ROM file", rom.c_str(), "Select",
+			[](const std::string &p) { rom = p; });
+	}
+	ImGui::SameLine();
+	ImGui::TextUnformatted("ROM file");
+
+	ImGui::Spacing();
+	ImGui::Checkbox("Show settings window on startup", &show_at_start);
+	if (!show_at_start)
+		ImGui::TextDisabled("Start with --gui to see this window again.");
+}
+
+static bool draw_frame(void *)
+{
+	for (const std::string &path : imgui_app_take_drops())
+		add_volume(path);
+
+	const ImGuiViewport *viewport = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(viewport->WorkPos);
+	ImGui::SetNextWindowSize(viewport->WorkSize);
+	ImGui::Begin("settings", NULL, ImGuiWindowFlags_NoDecoration
+		| ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoMove
+		| ImGuiWindowFlags_NoBringToFrontOnFocus);
+
+	if (ImGui::BeginMenuBar()) {
+		if (ImGui::BeginMenu("File")) {
+			if (ImGui::MenuItem("Start Naga68k", "Ctrl+S"))
+				start_requested = true;
+			if (ImGui::MenuItem("Save Settings"))
+				save_or_report();
+			ImGui::Separator();
+			if (ImGui::MenuItem("Quit", "Ctrl+Q"))
+				quit_requested = true;
+			ImGui::EndMenu();
+		}
+		if (ImGui::BeginMenu("Help")) {
+			if (ImGui::MenuItem("About Naga68k"))
+				imgui_message_box("About Naga68k",
+					"A 24-bit Macintosh II emulator for Linux, "
+					"cut down from Mini vMac. GNU GPL version 2.", "Close");
+			ImGui::EndMenu();
+		}
+		ImGui::EndMenuBar();
+	}
+
+	if (imgui_modal_count() == 0 && ImGui::GetIO().KeyCtrl) {
+		if (ImGui::IsKeyPressed(ImGuiKey_S, false))
+			start_requested = true;
+		if (ImGui::IsKeyPressed(ImGuiKey_Q, false))
+			quit_requested = true;
+	}
+
+	if (ImGui::BeginTabBar("tabs")) {
+		if (ImGui::BeginTabItem("Volumes")) {
+			draw_volumes_pane();
+			ImGui::EndTabItem();
+		}
+		if (ImGui::BeginTabItem("Audio/Video")) {
+			draw_video_pane();
+			ImGui::EndTabItem();
+		}
+		if (ImGui::BeginTabItem("System")) {
+			draw_system_pane();
+			ImGui::EndTabItem();
+		}
+		ImGui::EndTabBar();
+	}
+
+	ImGui::Separator();
+	float width = 120 * ImGui::GetFontSize() / 15.0f;
+	if (ImGui::Button("Start", ImVec2(width, 0)))
+		start_requested = true;
+	ImGui::SameLine();
+	if (ImGui::Button("Quit", ImVec2(width, 0)))
+		quit_requested = true;
+
+	ImGui::End();
+	imgui_modals_draw();
+
+	return !start_requested && !quit_requested;
+}
+
+/*
+ *  Interface to the emulator
+ */
+
+int Settings_Run(int *argc, char **argv)
+{
+	int force_gui = -1;
+	int force_speed = -1;
+	int kept = 1;
+
+	for (int i = 1; i < *argc; i++) {
+		if (!strcmp(argv[i], "--gui")) {
+			force_gui = 1;
+		} else if (!strcmp(argv[i], "--no-gui")) {
+			force_gui = 0;
+		} else if (!strcmp(argv[i], "--speed") && i + 1 < *argc) {
+			int n = atoi(argv[++i]);
+			if (n >= 1 && n <= NUM_SPEEDS)
+				force_speed = n - 1;
+			else
+				fprintf(stderr, "--speed takes 1 to %d\n", NUM_SPEEDS);
+		} else {
+			argv[kept++] = argv[i];
+		}
+	}
+	argv[kept] = NULL;
+	*argc = kept;
+
+	load_settings();
+
+	if (force_gui == 1 || (force_gui < 0 && show_at_start)) {
+		float scale = 1.0f;
+		if (SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+			float s = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
+			if (s > 0.0f)
+				scale = s;
+		}
+		if (imgui_app_run("Naga68k Settings", (int)(860 * scale),
+			(int)(640 * scale), draw_frame, NULL))
+		{
+			if (!start_requested)
+				return 0;
+			if (!save_settings())
+				fprintf(stderr, "The settings could not be saved.\n");
+		}
+	}
+
+	if (force_speed >= 0)
+		speed = force_speed;
+
+	/* the boot disk goes in first */
+	boot_order.clear();
+	for (int boot = 1; boot >= 0; boot--)
+		for (const volume_t &v : volumes)
+			if (v.on && v.boot == (boot != 0))
+				boot_order.push_back(v.path);
+
+	return 1;
+}
+
+const char *Settings_ROM(void)
+{
+	return rom.empty() ? NULL : rom.c_str();
+}
+
+int Settings_DiskCount(void)
+{
+	return std::min((int)boot_order.size(), MAX_DRIVES);
+}
+
+const char *Settings_Disk(int i)
+{
+	return boot_order[i].c_str();
+}
+
+int Settings_Speed(void)
+{
+	return speed;
+}
+
+int Settings_FullScreen(void)
+{
+	return full_screen;
+}
+
+int Settings_Sound(void)
+{
+	return sound;
+}

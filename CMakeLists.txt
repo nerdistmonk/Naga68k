@@ -26,4 +26,16 @@ target_compile_definitions(fpu PRIVATE FPU_IEEE X86_64_ASSEMBLY)
 target_compile_options(fpu PRIVATE -fwrapv -Wall -Wextra -Wshadow
   -Wduplicated-cond -Wduplicated-branches -Wlogical-op -Wundef)
 
-target_link_libraries(naga68k PRIVATE fpu m SDL3::SDL3)
+# Dear ImGui (src/imgui, unmodified) and the settings window
+add_library(gui STATIC src/imgui/imgui.cpp src/imgui/imgui_draw.cpp
+  src/imgui/imgui_tables.cpp src/imgui/imgui_widgets.cpp
+  src/imgui/backends/imgui_impl_sdl3.cpp
+  src/imgui/backends/imgui_impl_sdlrenderer3.cpp
+  sdl/imgui_app.cpp sdl/settings.cpp)
+target_include_directories(gui PRIVATE src/imgui src/imgui/backends)
+target_compile_options(gui PRIVATE -Wall -Wextra -Wshadow -Wduplicated-cond
+  -Wduplicated-branches -Wlogical-op -Wundef)
+target_link_libraries(gui PRIVATE SDL3::SDL3)
+target_include_directories(naga68k PRIVATE sdl)
+
+target_link_libraries(naga68k PRIVATE fpu gui m SDL3::SDL3)

@@ -41,6 +41,7 @@
 
 #include "OSGCOMUI.h"
 #include "OSGCOMUD.h"
+#include "settings.h"
 
 #ifdef WantOSGLUSDL
 
@@ -527,7 +528,14 @@ LOCALFUNC blnr Sony_InsertIth(int i)
 
 LOCALFUNC blnr LoadInitialImages(void)
 {
-	if (! AnyDiskInserted()) {
+	int n = Settings_DiskCount();
+	int j;
+
+	for (j = 0; (j < n) && FirstFreeDisk(nullpr); ++j) {
+		(void) Sony_Insert1((char *)Settings_Disk(j), falseblnr);
+	}
+
+	if ((0 == n) && ! AnyDiskInserted()) {
 		int i;
 
 		for (i = 1; Sony_InsertIth(i); ++i) {
@@ -606,6 +614,10 @@ LOCALFUNC tMacErr LoadMacRomFromAppPar(void)
 LOCALFUNC blnr LoadMacRom(void)
 {
 	tMacErr err;
+
+	if (NULL == rom_path) {
+		rom_path = (char *)Settings_ROM();
+	}
 
 	if ((NULL == rom_path)
 		|| (mnvm_fnfErr == (err = LoadMacRomFrom(rom_path))))
@@ -2493,6 +2505,10 @@ LOCALFUNC blnr MySound_Init(void)
 #endif
 
 	MySound_Init0();
+
+	if (! Settings_Sound()) {
+		return trueblnr; /* HaveSoundOut stays false */
+	}
 
 	cur_audio.fTheSoundBuffer = TheSoundBuffer;
 	cur_audio.fPlayOffset = &ThePlayOffset;
@@ -5297,12 +5313,25 @@ LOCALPROC UnInitOSGLU(void)
 #endif
 }
 
+LOCALPROC ApplySettings(void)
+{
+	static const ui3b speeds[] = { 0, 1, 2, 3, 4, 5, (ui3b) -1 };
+
+	SpeedValue = speeds[Settings_Speed()];
+	WantFullScreen = Settings_FullScreen() ? trueblnr : falseblnr;
+}
+
 int main(int argc, char **argv)
 {
+	if (! Settings_Run(&argc, argv)) {
+		return 0;
+	}
+
 	my_argc = argc;
 	my_argv = argv;
 
 	ZapOSGLUVars();
+	ApplySettings();
 	if (InitOSGLU()) {
 		ProgramMain();
 	}

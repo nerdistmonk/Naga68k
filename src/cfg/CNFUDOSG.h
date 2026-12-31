@@ -51,7 +51,7 @@
 #define MyWindowScale 2
 #define WantInitRunInBackground 0
 #define WantInitNotAutoSlow 0
-#define WantInitSpeedValue 5 /* 16x; see PROGMAIN.c */
+#define WantInitSpeedValue 1 /* Mac II; see PROGMAIN.c */
 #define WantEnblCtrlInt 1
 #define WantEnblCtrlRst 1
 #define WantEnblCtrlKtg 1

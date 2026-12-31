@@ -11,10 +11,15 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
   a Mac II (640x480, 256 colours, 8MB, SDL3); the tool is not included.
 - `src/drivers/` holds the 68k source of the disk and video drivers that are
   built into `ROMEMDEV.c` and `VIDEMDEV.c` as bytes. It is not built.
-- `sdl/` is where the new frontend will live.
+- `sdl/` is the new frontend: so far the settings window; the Mac's own window
+  is still `src/OSGLUSDL.c`.
+- `src/imgui/` is Dear ImGui v1.93.1, unmodified.
 - `claude/` holds the plan and test tools.
-- No ROMs or Apple disks are included. It loads `MacII.ROM` and `disk1.dsk`
-  from the folder it is run from.
+- No ROMs or Apple disks are included. Choose them in the settings window, which
+  opens at startup. With nothing chosen it loads `MacII.ROM` and `disk1.dsk`
+  from the folder it is run from. Settings are saved in
+  `~/.config/naga68k/settings`.
+- Options: `--gui`, `--no-gui`, `--speed 1` to `7`.
 
 Build:
 

@@ -31,7 +31,8 @@ Xvfb :77 -screen 0 1280x960x24 >"$OUT/xvfb.log" 2>&1 &
 xpid=$!
 sleep 2
 (cd "$d" && exec runuser -u macemutest -- env SDL_AUDIO_DRIVER=dummy \
-	LD_LIBRARY_PATH="$LD_LIBRARY_PATH" HOME="$d" ./naga68k >"$OUT/emu.log" 2>&1) &
+	LD_LIBRARY_PATH="$LD_LIBRARY_PATH" HOME="$d" XDG_CONFIG_HOME="$d" \
+	./naga68k --no-gui --speed 6 >"$OUT/emu.log" 2>&1) &
 epid=$!
 click() { xdotool mousedown 1; sleep 0.1; xdotool mouseup 1; sleep 0.1; }
 sleep 30

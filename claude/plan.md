@@ -15,7 +15,8 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 - `src/`: emulator. `src/cfg/` holds the frozen build settings (640x480, 256
   colours, 8MB). `src/drivers/` is driver source, not built.
 - `src/fpu/`: basilisk68k's FPU, unchanged; copy fixes straight across.
-- `sdl/`: the new frontend (empty so far; `src/OSGLUSDL.c` is used until then).
+- `sdl/`: the new frontend. So far only the settings window; `src/OSGLUSDL.c`
+  still runs the Mac's window, input and sound.
 - `claude/`: rules, plan, completed work, tests.
 
 ## Next, in order
@@ -28,8 +29,7 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
    - Through the Looking Glass: scrambled screen in 256 colours; it runs with
      Monitors set to 2 colours (System 4.1). Not known whether a real Mac does
      the same.
-   - Speed: the default is still 16x, far too fast for games. Decided: Mac II
-     (see GUI); not yet changed.
+   - Speed: now starts at Macintosh II (see GUI).
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.
@@ -55,7 +55,11 @@ tab (2026-12-31):
 
 Build order:
 
-1. Window and settings window.
+1. Window and settings window. **Settings window done** (2026-12-31), with the
+   settings that work today: disks, ROM, speed, full screen, sound output, show
+   at startup. Still to do: the Mac's window (resizable, scale factor, integer
+   scaling, nearest, VSync, renderer), the Input tab, speed hotkey.
+   There is no "clear PRAM" menu item: the PRAM is not saved between runs.
 2. Screen resolutions, and 4 and 16 colours (the video ROM, `src/VIDEMDEV.c`,
    declares only 1-bit and the built-in depth).
 3. RAM sizes.
