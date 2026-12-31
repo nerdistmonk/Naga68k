@@ -12,8 +12,9 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 
 ## Layout
 
-- `src/`: emulator. `src/cfg/` holds the frozen build settings (640x480, 256
-  colours, 8MB). `src/drivers/` is driver source, not built.
+- `src/`: emulator. `src/cfg/` holds the build settings (256 colours at most,
+  8MB; the resolution is chosen at startup). `src/drivers/` is driver source,
+  not built.
 - `src/fpu/`: basilisk68k's FPU, unchanged; copy fixes straight across.
 - `sdl/`: the new frontend: settings window and the Mac's window.
   `src/OSGLUSDL.c` still handles input, sound and disks.
@@ -64,7 +65,11 @@ Build order:
    with Ctrl+Return, right-click and the quit box are not yet tested.** Gamepad is in step 5.
    There is no "clear PRAM" menu item: the PRAM is not saved between runs.
 2. Screen resolutions, and 4 and 16 colours (the video ROM, `src/VIDEMDEV.c`,
-   declares only 1-bit and the built-in depth).
+   declares only 1-bit and the built-in depth). **Resolutions done**
+   (2026-12-31): 512x342, 512x384, 640x360, 640x480, 800x600, 960x540,
+   1024x576, 1024x768, 1152x864, 1280x720, all booted on System 6.0.8. Video
+   memory is 512KB, or 1MB when the screen needs more. 4 and 16 colours are
+   still to do.
 3. RAM sizes.
 4. FileWriter.
 5. Polish: gamepad and the rest.
@@ -79,8 +84,8 @@ Remove `src/OSGLUSDL.c` once the new frontend does what it does.
 Create, Remove. The boot tick inserts that disk first. Dropped: floppy tick,
 CD-ROM tick and driver, Add CD Drive. Add Folder is hidden until sharing exists.
 
-**Audio/Video:** start as window or full screen; resolution (basilisk68k's
-list plus 512x342); scale factor, integer scaling, nearest; VSync; renderer
+**Audio/Video:** start as window or full screen; resolution (the list in step
+2); scale factor, integer scaling, nearest; VSync; renderer
 (OpenGL, Software, Vulkan, falling back if one cannot start); sound output.
 Dropped: extra monitors, refresh rate (stays 60Hz), startup chime (the ROM
 should play its own; not checked), microphone.

@@ -33,7 +33,8 @@
 #define kRAMb_Size 0x00400000
 
 #define IncludeVidMem 1
-#define kVidMemRAM_Size 0x00080000
+/* 512KB, or 1MB for the screens that need it; a power of two */
+#define kVidMemRAM_Size VidMemSize
 
 #define EmVidCard 1
 #define kVidROM_Size 0x000800

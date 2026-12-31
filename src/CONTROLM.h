@@ -60,7 +60,7 @@ LOCALPROC DrawCell(unsigned int h, unsigned int v, int x)
 #if 1
 	/* safety check */
 	if ((h < ((long)vMacScreenWidth / 8 - 2))
-		&& (v < (vMacScreenHeight / 16 - 1)))
+		&& ((int)v < (vMacScreenHeight / 16 - 1)))
 #endif
 	{
 		int i;

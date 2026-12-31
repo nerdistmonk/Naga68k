@@ -951,28 +951,6 @@ LOCALPROC SetUp_address24(void)
 	r.usebase = VidMem;
 	r.Access = kATTA_readwritereadymask;
 	AddToATTList(&r);
-#if kVidMemRAM_Size >= 0x00200000
-	r.cmpmask = 0x00FFFFFF & ~ (0x100000 - 1);
-	r.cmpvalu = 0xA00000;
-	r.usemask = (0x100000 - 1);
-	r.usebase = VidMem + (1 << 20);
-	r.Access = kATTA_readwritereadymask;
-	AddToATTList(&r);
-#endif
-#if kVidMemRAM_Size >= 0x00400000
-	r.cmpmask = 0x00FFFFFF & ~ (0x100000 - 1);
-	r.cmpvalu = 0xB00000;
-	r.usemask = (0x100000 - 1);
-	r.usebase = VidMem + (2 << 20);
-	r.Access = kATTA_readwritereadymask;
-	AddToATTList(&r);
-	r.cmpmask = 0x00FFFFFF & ~ (0x100000 - 1);
-	r.cmpvalu = 0xC00000;
-	r.usemask = (0x100000 - 1);
-	r.usebase = VidMem + (3 << 20);
-	r.Access = kATTA_readwritereadymask;
-	AddToATTList(&r);
-#endif
 
 	SetUp_io();
 }
@@ -1063,29 +1041,7 @@ LOCALPROC SetUp_address32(void)
 	r.usebase = VidMem;
 	r.Access = kATTA_readwritereadymask;
 	AddToATTList(&r);
-/* kludge to allow more than 1M of Video Memory */
-#if kVidMemRAM_Size >= 0x00200000
-	r.cmpmask = ~ 0x000FFFFF;
-	r.cmpvalu = 0xF9A00000;
-	r.usemask = 0x000FFFFF & (kVidMemRAM_Size - 1);
-	r.usebase = VidMem + (1 << 20);
-	r.Access = kATTA_readwritereadymask;
-	AddToATTList(&r);
-#endif
-#if kVidMemRAM_Size >= 0x00400000
-	r.cmpmask = ~ 0x000FFFFF;
-	r.cmpvalu = 0xF9B00000;
-	r.usemask = 0x000FFFFF & (kVidMemRAM_Size - 1);
-	r.usebase = VidMem + (2 << 20);
-	r.Access = kATTA_readwritereadymask;
-	AddToATTList(&r);
-	r.cmpmask = ~ 0x000FFFFF;
-	r.cmpvalu = 0xF9C00000;
-	r.usemask = 0x000FFFFF & (kVidMemRAM_Size - 1);
-	r.usebase = VidMem + (3 << 20);
-	r.Access = kATTA_readwritereadymask;
-	AddToATTList(&r);
-#endif
+/* at most 1MB of video memory, which fits in the one slot space */
 
 	SetUp_io();
 

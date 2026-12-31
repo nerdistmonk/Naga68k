@@ -56,6 +56,16 @@ static int wheel_mode = 1;
 static int wheel_lines = 3;
 static bool auto_slow = true;
 
+static const int resolutions[][2] = {
+	{ 512, 342 }, { 512, 384 }, { 640, 360 }, { 640, 480 }, { 800, 600 },
+	{ 960, 540 }, { 1024, 576 }, { 1024, 768 }, { 1152, 864 }, { 1280, 720 }
+};
+static const char *const resolution_names[] = {
+	"512 x 342", "512 x 384", "640 x 360", "640 x 480", "800 x 600",
+	"960 x 540", "1024 x 576", "1024 x 768", "1152 x 864", "1280 x 720"
+};
+static int resolution = 3;
+
 /*
  *  A keycode file has one "<SDL scancode> <Mac keycode>" pair per line, as for
  *  basilisk68k. Returns false if it cannot be read.
@@ -145,6 +155,10 @@ static void load_settings(void)
 			wheel_mode = atoi(value) != 0;
 		} else if (!strcmp(line, "wheellines")) {
 			wheel_lines = std::max(-99, std::min(99, atoi(value)));
+		} else if (!strcmp(line, "resolution")) {
+			for (int i = 0; i < IM_ARRAYSIZE(resolutions); i++)
+				if (!strcmp(value, resolution_names[i]))
+					resolution = i;
 		} else if (!strcmp(line, "autoslow")) {
 			auto_slow = atoi(value) != 0;
 		} else if (!strcmp(line, "showsettings")) {
@@ -181,6 +195,7 @@ static bool save_settings(void)
 		"wheelmode %d\nwheellines %d\nautoslow %d\n",
 		use_keycodes, swap_opt_cmd, never_grab, wheel_mode, wheel_lines,
 		auto_slow);
+	fprintf(f, "resolution %s\n", resolution_names[resolution]);
 	if (!keycode_file.empty())
 		fprintf(f, "keycodefile %s\n", keycode_file.c_str());
 	for (const volume_t &v : volumes)
@@ -353,6 +368,9 @@ static void draw_video_pane(void)
 		full_screen = true;
 
 	float width = 260 * ImGui::GetFontSize() / 15.0f;
+	ImGui::SetNextItemWidth(width);
+	ImGui::Combo("Resolution", &resolution, resolution_names,
+		IM_ARRAYSIZE(resolution_names));
 	ImGui::SetNextItemWidth(width / 3);
 	if (ImGui::InputFloat("Scale factor", &scale_factor, 0.0f, 0.0f, "%g"))
 		scale_factor = std::max(1.0f, std::min(4.0f, scale_factor));
@@ -648,6 +666,12 @@ void Settings_Input(input_options *options)
 	options->wheel_mode = wheel_mode;
 	options->wheel_lines = wheel_lines;
 	options->keycodes = keycodes;
+}
+
+void Settings_Resolution(int *width, int *height)
+{
+	*width = resolutions[resolution][0];
+	*height = resolutions[resolution][1];
 }
 
 void Settings_Video(video_options *options)

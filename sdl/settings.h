@@ -38,6 +38,7 @@ int Settings_Speed(void);		/* 0 (128K) to 6 (unlimited) */
 const char *Settings_SpeedName(int speed);
 int Settings_AutoSlow(void);		/* slow down while the Mac is idle */
 void Settings_Input(input_options *options);
+void Settings_Resolution(int *width, int *height);	/* of the Mac */
 void Settings_Video(video_options *options);
 int Settings_FullScreen(void);
 int Settings_Sound(void);

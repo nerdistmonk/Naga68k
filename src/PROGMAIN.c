@@ -60,6 +60,11 @@
 
 #include "PROGMAIN.h"
 
+/* set from the settings window before anything is allocated */
+int ScreenWidth = 640;
+int ScreenHeight = 480;
+unsigned long VidMemSize = 0x00080000;
+
 /*
 	ReportAbnormalID unused 0x1002 - 0x10FF
 */

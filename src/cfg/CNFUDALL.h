@@ -22,9 +22,13 @@
 #define IncludeSonyNew 0
 #define IncludeSonyNameNew 0
 
-#define vMacScreenHeight 480
-#define vMacScreenWidth 640
+#define vMacScreenHeight ScreenHeight
+#define vMacScreenWidth ScreenWidth
 #define vMacScreenDepth 3
+/* chosen in the settings window before the Mac starts */
+extern int ScreenWidth;
+extern int ScreenHeight;
+extern unsigned long VidMemSize;
 
 #define kROM_Size 0x00040000
 

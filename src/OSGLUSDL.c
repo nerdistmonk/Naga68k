@@ -3920,6 +3920,13 @@ LOCALPROC UnInitOSGLU(void)
 
 LOCALPROC ApplySettings(void)
 {
+	Settings_Resolution(&ScreenWidth, &ScreenHeight);
+	/* more than the usual 512KB only if 256 colours need it */
+	if ((unsigned long)ScreenWidth * (unsigned long)ScreenHeight
+		> VidMemSize)
+	{
+		VidMemSize = 0x00100000;
+	}
 	Settings_Input(&Input);
 	LimitedSpeed = Settings_Speed();
 	if (kNumSpeeds - 1 == LimitedSpeed) {
