@@ -41,6 +41,7 @@
 #include "PICOMMON.h"
 
 #include "SCCEMDEV.h"
+#include "printer.h"
 
 /*
 	ReportAbnormalID unused 0x074D - 0x07FF
@@ -2214,10 +2215,6 @@ LOCALPROC SCC_PutWR8(ui3r Data, int chan)
 	/* happens on boot with appletalk on */
 	/* happens in Print to ImageWriter */
 
-#if ! (EmLocalTalk || SCC_dolog)
-	UnusedParam(Data);
-#endif
-
 #if SCC_dolog
 	SCC_DbgLogChanStartLine(chan);
 	dbglog_writeCStr(" Transmit Buffer");
@@ -2238,6 +2235,7 @@ LOCALPROC SCC_PutWR8(ui3r Data, int chan)
 			SCC_TxBuffPut(Data);
 		}
 #else
+		Printer_Transmit(chan, Data);
 #if 0 /* TxBufferEmpty always true */
 		SCC.a[chan].TxBufferEmpty = trueblnr;
 #endif

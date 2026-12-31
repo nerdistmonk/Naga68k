@@ -1,0 +1,25 @@
+/*
+ *  printer.h - what the Mac sends to its serial ports
+ *
+ *  Port 0 is the modem port, port 1 the printer port. A port set to
+ *  FileWriter is an ImageWriter II that saves its pages as PNG files.
+ */
+
+#ifndef PRINTER_H
+#define PRINTER_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* connects FileWriter to a port; pages go in dir */
+void Printer_Connect(int port, const char *dir);
+void Printer_Transmit(int port, unsigned char b);
+void Printer_EachSecond(void);	/* saves a page that has gone quiet */
+void Printer_Close(void);	/* saves anything left */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

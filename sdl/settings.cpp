@@ -6,6 +6,7 @@
  */
 
 #include "settings.h"
+#include "filewriter.h"
 #include "imgui_app.h"
 #include "imgui.h"
 
@@ -69,6 +70,10 @@ static int resolution = 3;
 static const int ram_sizes[] = { 1, 4, 8 };	/* MB */
 static const char *const ram_names[] = { "1MB", "4MB", "8MB" };
 static int ram_choice = 2;
+
+static const char *const port_names[] = { "None", "FileWriter" };
+static int port_choice[2] = { 0, 0 };	/* modem, printer */
+static std::string filewriter_dir;
 
 /*
  *  A keycode file has one "<SDL scancode> <Mac keycode>" pair per line, as for
@@ -167,6 +172,12 @@ static void load_settings(void)
 			for (int i = 0; i < IM_ARRAYSIZE(ram_sizes); i++)
 				if (atoi(value) == ram_sizes[i])
 					ram_choice = i;
+		} else if (!strcmp(line, "modemport")) {
+			port_choice[0] = atoi(value) != 0;
+		} else if (!strcmp(line, "printerport")) {
+			port_choice[1] = atoi(value) != 0;
+		} else if (!strcmp(line, "filewriterdir")) {
+			filewriter_dir = value;
 		} else if (!strcmp(line, "autoslow")) {
 			auto_slow = atoi(value) != 0;
 		} else if (!strcmp(line, "showsettings")) {
@@ -205,6 +216,9 @@ static bool save_settings(void)
 		auto_slow);
 	fprintf(f, "resolution %s\n", resolution_names[resolution]);
 	fprintf(f, "ram %d\n", ram_sizes[ram_choice]);
+	fprintf(f, "modemport %d\nprinterport %d\n", port_choice[0], port_choice[1]);
+	if (!filewriter_dir.empty())
+		fprintf(f, "filewriterdir %s\n", filewriter_dir.c_str());
 	if (!keycode_file.empty())
 		fprintf(f, "keycodefile %s\n", keycode_file.c_str());
 	for (const volume_t &v : volumes)
@@ -504,6 +518,35 @@ static void draw_shortcuts(void)
 	});
 }
 
+static void draw_ports_pane(void)
+{
+	float scale = ImGui::GetFontSize() / 15.0f;
+
+	ImGui::SetNextItemWidth(200 * scale);
+	ImGui::Combo("Modem port", &port_choice[0], port_names,
+		IM_ARRAYSIZE(port_names));
+	ImGui::SetNextItemWidth(200 * scale);
+	ImGui::Combo("Printer port", &port_choice[1], port_names,
+		IM_ARRAYSIZE(port_names));
+
+	static char buf[4096];
+	snprintf(buf, sizeof buf, "%s", filewriter_dir.c_str());
+	ImGui::SetNextItemWidth(380 * scale);
+	if (ImGui::InputTextWithHint("##filewriterdir",
+		"MacOS Printouts in your home folder", buf, sizeof buf))
+	{
+		filewriter_dir = buf;
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Browse...##filewriterdir")) {
+		imgui_browse_open(IMGUI_BROWSE_SELECT_FOLDER, "FileWriter folder",
+			filewriter_dir.c_str(), "Select",
+			[](const std::string &p) { filewriter_dir = p; });
+	}
+	ImGui::SameLine();
+	ImGui::TextUnformatted("FileWriter folder");
+}
+
 static void draw_system_pane(void)
 {
 	float scale = ImGui::GetFontSize() / 15.0f;
@@ -595,6 +638,10 @@ static bool draw_frame(void *)
 		}
 		if (ImGui::BeginTabItem("Input")) {
 			draw_input_pane();
+			ImGui::EndTabItem();
+		}
+		if (ImGui::BeginTabItem("Ports")) {
+			draw_ports_pane();
 			ImGui::EndTabItem();
 		}
 		if (ImGui::BeginTabItem("System")) {
@@ -718,6 +765,21 @@ void Settings_Input(input_options *options)
 	options->wheel_mode = wheel_mode;
 	options->wheel_lines = wheel_lines;
 	options->keycodes = keycodes;
+}
+
+int Settings_PortIsFileWriter(int port)
+{
+	return port_choice[port] == 1;
+}
+
+const char *Settings_FileWriterDir(void)
+{
+	static std::string dir;
+	const char *fallback = filewriter_default_dir();
+
+	dir = !filewriter_dir.empty() ? filewriter_dir
+		: fallback ? fallback : ".";
+	return dir.c_str();
 }
 
 int Settings_RAM(void)

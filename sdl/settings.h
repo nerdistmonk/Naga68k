@@ -42,6 +42,10 @@ void Settings_Input(input_options *options);
 void Settings_LoadPRAM(unsigned char *pram, int size);
 void Settings_SavePRAM(const unsigned char *pram, int size);
 
+/* port 0 is the modem port, 1 the printer port */
+int Settings_PortIsFileWriter(int port);
+const char *Settings_FileWriterDir(void);
+
 int Settings_RAM(void);			/* MB */
 void Settings_Resolution(int *width, int *height);	/* of the Mac */
 void Settings_Video(video_options *options);

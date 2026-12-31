@@ -31,7 +31,8 @@ add_library(gui STATIC src/imgui/imgui.cpp src/imgui/imgui_draw.cpp
   src/imgui/imgui_tables.cpp src/imgui/imgui_widgets.cpp
   src/imgui/backends/imgui_impl_sdl3.cpp
   src/imgui/backends/imgui_impl_sdlrenderer3.cpp
-  sdl/imgui_app.cpp sdl/settings.cpp sdl/video.c)
+  sdl/imgui_app.cpp sdl/settings.cpp sdl/video.c sdl/printer.cpp
+  sdl/filewriter.cpp)
 target_include_directories(gui PRIVATE src/imgui src/imgui/backends)
 target_compile_options(gui PRIVATE -Wall -Wextra -Wshadow -Wduplicated-cond
   -Wduplicated-branches -Wlogical-op -Wundef)

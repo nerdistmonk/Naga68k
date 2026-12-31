@@ -43,6 +43,7 @@
 #include "OSGCOMUD.h"
 #include "settings.h"
 #include "video.h"
+#include "printer.h"
 
 #ifdef WantOSGLUSDL
 
@@ -3721,6 +3722,7 @@ label_retry:
 	}
 
 	if (CheckDateTime()) {
+		Printer_EachSecond();
 #if MySoundEnabled
 		MySound_SecondNotify();
 #endif
@@ -3941,6 +3943,15 @@ LOCALPROC ApplySettings(void)
 		VidMemSize = 0x00100000;
 	}
 	Settings_Input(&Input);
+	{
+		int port;
+
+		for (port = 0; port < 2; ++port) {
+			if (Settings_PortIsFileWriter(port)) {
+				Printer_Connect(port, Settings_FileWriterDir());
+			}
+		}
+	}
 	LimitedSpeed = Settings_Speed();
 	if (kNumSpeeds - 1 == LimitedSpeed) {
 		LimitedSpeed = 1; /* Mac II, for the toggle */
@@ -3964,6 +3975,7 @@ int main(int argc, char **argv)
 	if (InitOSGLU()) {
 		ProgramMain();
 		RTC_SavePRAM();
+		Printer_Close();
 	}
 	UnInitOSGLU();
 

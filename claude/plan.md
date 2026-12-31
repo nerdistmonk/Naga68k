@@ -78,7 +78,12 @@ Build order:
    Monitors control panel; it starts in 256.
 3. RAM sizes. **Done** (2026-12-31): 1MB, 4MB, 8MB (default), each booted on
    System 6.0.8, which reports the size chosen.
-4. FileWriter.
+4. FileWriter. **Done** (2026-12-31): Ports tab, basilisk68k's FileWriter in
+   `sdl/` unchanged, fed by the serial chip (`src/SCCEMDEV.c`). Printed a
+   TeachText document from System 6.0.8 with Apple's ImageWriter driver on the
+   printer port: four correct pages. The printer's answers are not sent back to
+   the Mac, so drivers cannot ask it what it is (colour ribbon); the modem port
+   is not tested.
 5. Polish: gamepad and the rest.
 
 The Mac keeps running when its window loses focus.
@@ -105,9 +110,7 @@ to the settings window and hotkeys.
 **Ports:** modem and printer port (None or FileWriter) and the FileWriter
 folder. Hidden until built: Ethernet, tunnelling, port forwarding, real serial
 ports, CUPS. Dropped: scanner, GDB server.
-FileWriter (`src/core/filewriter.cpp` in basilisk68k, an ImageWriter II that
-saves PNG pages) looks self-contained. Naga needs work first: `src/SCCEMDEV.c`
-throws sent bytes away and has no transmit interrupt.
+FileWriter is built (step 4); CUPS could follow.
 
 **System:**
 
