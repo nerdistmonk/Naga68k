@@ -243,10 +243,8 @@ GLOBALFUNC blnr RTC_Init(void)
 #if (0 == vMacScreenDepth) || (vMacScreenDepth >= 4)
 	RTC.PARAMRAM[0x48] = 0x80;
 #else
-	RTC.PARAMRAM[0x48] = 0x81;
-		/* 0x81 doesn't quite work right at boot */
-			/* no, it seems to work now (?) */
-			/* but only if depth <= 3 */
+	RTC.PARAMRAM[0x48] = 0x80 + vMacScreenDepth;
+		/* starts in the deepest mode, 256 colours */
 #endif
 #endif
 
@@ -308,7 +306,15 @@ GLOBALFUNC blnr RTC_Init(void)
 
 #endif /* RTCinitPRAM */
 
+	/* what was saved last time replaces these defaults */
+	LoadSavedPRAM(RTC.PARAMRAM, PARAMRAMSize);
+
 	return trueblnr;
+}
+
+GLOBALPROC RTC_SavePRAM(void)
+{
+	StorePRAM(RTC.PARAMRAM, PARAMRAMSize);
 }
 
 #ifdef RTC_OneSecond_PulseNtfy

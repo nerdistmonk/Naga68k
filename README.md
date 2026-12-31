@@ -19,7 +19,7 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
 - No ROMs or Apple disks are included. Choose them in the settings window, which
   opens at startup. With nothing chosen it loads `MacII.ROM` and `disk1.dsk`
   from the folder it is run from. Settings are saved in
-  `~/.config/naga68k/settings`.
+  `~/.config/naga68k/settings`, and the Mac's PRAM in `pram` beside it.
 - Options: `--gui`, `--no-gui`, `--speed 1` to `7`.
 
 Build:

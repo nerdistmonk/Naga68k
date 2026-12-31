@@ -211,6 +211,46 @@ static void save_or_report(void)
 		imgui_message_box("Error", "The settings could not be saved.", "OK");
 }
 
+static std::string pram_path(void)
+{
+	return settings_dir() + "/pram";
+}
+
+/* without a saved file the emulator's own defaults stay */
+void Settings_LoadPRAM(unsigned char *pram, int size)
+{
+	std::vector<unsigned char> saved((size_t)size);
+	FILE *f = fopen(pram_path().c_str(), "rb");
+	if (!f)
+		return;
+	if (fread(saved.data(), 1, saved.size(), f) == saved.size())
+		memcpy(pram, saved.data(), saved.size());
+	fclose(f);
+}
+
+void Settings_SavePRAM(const unsigned char *pram, int size)
+{
+	std::string dir = settings_dir();
+	mkdir(dir.substr(0, dir.rfind('/')).c_str(), 0777);
+	mkdir(dir.c_str(), 0777);
+
+	std::string temp = pram_path() + ".new";
+	FILE *f = fopen(temp.c_str(), "wb");
+	bool ok = f && fwrite(pram, 1, (size_t)size, f) == (size_t)size;
+	if (f)
+		ok = (fclose(f) == 0) && ok;
+	if (!ok || rename(temp.c_str(), pram_path().c_str()) != 0)
+		fprintf(stderr, "The PRAM could not be saved.\n");
+}
+
+static void clear_pram(void)
+{
+	if (remove(pram_path().c_str()) != 0 && errno != ENOENT)
+		imgui_message_box("Error", strerror(errno), "OK");
+	else
+		imgui_message_box("Clear PRAM", "The PRAM has been cleared.", "OK");
+}
+
 /*
  *  Disks
  */
@@ -508,6 +548,8 @@ static bool draw_frame(void *)
 				start_requested = true;
 			if (ImGui::MenuItem("Save Settings"))
 				save_or_report();
+			if (ImGui::MenuItem("Clear PRAM"))
+				clear_pram();
 			ImGui::Separator();
 			if (ImGui::MenuItem("Quit", "Ctrl+Q"))
 				quit_requested = true;

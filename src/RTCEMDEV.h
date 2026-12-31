@@ -21,6 +21,7 @@
 #endif
 
 EXPORTFUNC blnr RTC_Init(void);
+EXPORTPROC RTC_SavePRAM(void);
 EXPORTPROC RTC_Interrupt(void);
 
 EXPORTPROC RTCunEnabled_ChangeNtfy(void);

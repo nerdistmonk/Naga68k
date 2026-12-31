@@ -193,6 +193,7 @@ EXPORTVAR(ui5b, CurMacDelta)
 #if 0 != vMacScreenDepth
 EXPORTVAR(blnr, UseColorMode)
 EXPORTVAR(blnr, ColorModeWorks)
+EXPORTVAR(ui3r, ColorDepth)
 #endif
 
 #if 0 != vMacScreenDepth
@@ -211,6 +212,8 @@ EXPORTVAR(blnr, EmVideoDisable)
 EXPORTVAR(si3b, EmLagTime)
 
 EXPORTOSGLUPROC Screen_OutputFrame(ui3p screencurrentbuff);
+EXPORTOSGLUPROC LoadSavedPRAM(ui3p pram, int size);
+EXPORTOSGLUPROC StorePRAM(const ui3b *pram, int size);
 EXPORTOSGLUPROC DoneWithDrawingForTick(void);
 
 EXPORTVAR(blnr, ForceMacOff)

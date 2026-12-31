@@ -63,13 +63,13 @@ Build order:
    goes to the Mac, Ctrl+Return full screen, Ctrl+F9 screenshot, Ctrl+F10
    slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on.    **Wheel, screenshots, full screen
    with Ctrl+Return, right-click and the quit box are not yet tested.** Gamepad is in step 5.
-   There is no "clear PRAM" menu item: the PRAM is not saved between runs.
-2. Screen resolutions, and 4 and 16 colours (the video ROM, `src/VIDEMDEV.c`,
-   declares only 1-bit and the built-in depth). **Resolutions done**
-   (2026-12-31): 512x342, 512x384, 640x360, 640x480, 800x600, 960x540,
-   1024x576, 1024x768, 1152x864, 1280x720, all booted on System 6.0.8. Video
-   memory is 512KB, or 1MB when the screen needs more. 4 and 16 colours are
-   still to do.
+   The PRAM is saved in `~/.config/naga68k/pram` when the Mac shuts down, and
+   File > Clear PRAM removes it.
+2. Screen resolutions, and 4 and 16 colours. **Done** (2026-12-31): 512x342,
+   512x384, 640x360, 640x480, 800x600, 960x540, 1024x576, 1024x768, 1152x864,
+   1280x720, all booted on System 6.0.8. Video memory is 512KB, or 1MB when
+   the screen needs more. Black & White, 4, 16 and 256 are chosen in the Mac's
+   Monitors control panel; it starts in 256.
 3. RAM sizes.
 4. FileWriter.
 5. Polish: gamepad and the rest.

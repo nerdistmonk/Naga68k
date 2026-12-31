@@ -68,69 +68,33 @@ LOCALPROC DrawCell(unsigned int h, unsigned int v, int x)
 
 #if 0 != vMacScreenDepth
 		if (UseColorMode) {
+			int bits = 1 << ColorDepth;
+			int byte_width = (vMacScreenWidth << ColorDepth) / 8;
 			ui3p p = CntrlDisplayBuff
-				+ ((h + 1) << vMacScreenDepth)
-				+ (v * 16 + 11) * vMacScreenByteWidth;
+				+ ((h + 1) << ColorDepth)
+				+ (v * 16 + 11) * byte_width;
 
 			for (i = 16; --i >= 0; ) {
-#if 1 == vMacScreenDepth
-				int k;
 				ui3b t0 = *p0;
 				ui3p p2 = p;
-				for (k = 2; --k >= 0; ) {
-					*p2++ = (((t0) & 0x80) ? 0xC0 : 0x00)
-						| (((t0) & 0x40) ? 0x30 : 0x00)
-						| (((t0) & 0x20) ? 0x0C : 0x00)
-						| (((t0) & 0x10) ? 0x03 : 0x00);
-						/* black RRGGBBAA, white RRGGBBAA */
-					t0 <<= 4;
-				}
-#elif 2 == vMacScreenDepth
+				unsigned int out = 0;
+				int held = 0;
 				int k;
-				ui3b t0 = *p0;
-				ui3p p2 = p;
-				for (k = 4; --k >= 0; ) {
-					*p2++ = (((t0) & 0x40) ? 0x0F : 0x00)
-						| (((t0) & 0x80) ? 0xF0 : 0x00);
-						/* black RRGGBBAA, white RRGGBBAA */
-					t0 <<= 2;
-				}
-#elif 3 == vMacScreenDepth
-				int k;
-				ui3b t0 = *p0;
-				ui3p p2 = p;
+
+				/* a set (black) bit becomes a pixel of all ones */
 				for (k = 8; --k >= 0; ) {
-					*p2++ = ((t0 >> k) & 0x01) ? 0xFF : 0x00;
-						/* black RRGGBBAA, white RRGGBBAA */
+					out <<= bits;
+					if ((t0 >> k) & 0x01) {
+						out |= (1u << bits) - 1;
+					}
+					held += bits;
+					if (8 == held) {
+						*p2++ = out;
+						out = 0;
+						held = 0;
+					}
 				}
-#elif 4 == vMacScreenDepth
-				int k;
-				ui4r v;
-				ui3b t0 = *p0;
-				ui3p p2 = p;
-				for (k = 8; --k >= 0; ) {
-					v = ((t0 >> k) & 0x01) ? 0x0000 : 0x7FFF;
-						/* black RRGGBBAA, white RRGGBBAA */
-					/* *((ui4b *)p2)++ = v; need big endian, so : */
-					*p2++ = v >> 8;
-					*p2++ = v;
-				}
-#elif 5 == vMacScreenDepth
-				int k;
-				ui5r v;
-				ui3b t0 = *p0;
-				ui3p p2 = p;
-				for (k = 8; --k >= 0; ) {
-					v = ((t0 >> k) & 0x01) ? 0x00000000 : 0x00FFFFFF;
-						/* black RRGGBBAA, white RRGGBBAA */
-					/* *((ui5b *)p2)++ = v; need big endian, so : */
-					*p2++ = v >> 24;
-					*p2++ = v >> 16;
-					*p2++ = v >> 8;
-					*p2++ = v;
-				}
-#endif
-				p += vMacScreenByteWidth;
+				p += byte_width;
 				p0 ++;
 			}
 		} else

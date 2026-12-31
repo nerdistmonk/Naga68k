@@ -177,8 +177,9 @@ GLOBALFUNC blnr Vid_Init(void)
 	ui3p pTo_OneBitMode;
 	ui3p pTo_OneVidParams;
 #if 0 != vMacScreenDepth
-	ui3p pTo_ColorBitMode = nullpr;
+	ui3p pTo_ColorBitMode[vMacScreenDepth];
 	ui3p pTo_ColorVidParams;
+	int depth;
 #endif
 
 	pPatch = VidROM;
@@ -265,7 +266,9 @@ GLOBALFUNC blnr Vid_Init(void)
 	pTo_OneBitMode = ReservePatchOSLstEntry();
 #if 0 != vMacScreenDepth
 	if (ColorModeWorks) {
-		pTo_ColorBitMode = ReservePatchOSLstEntry();
+		for (depth = 1; depth <= vMacScreenDepth; ++depth) {
+			pTo_ColorBitMode[depth - 1] = ReservePatchOSLstEntry();
+		}
 	}
 #endif
 	PatchAnEndOfLst();
@@ -349,20 +352,19 @@ GLOBALFUNC blnr Vid_Init(void)
 	PatchALong(0x00000000); /* bmPlaneBytes */
 
 #if 0 != vMacScreenDepth
-	if (ColorModeWorks) {
+	/* modes 0x81 up: 4, 16 and 256 colours */
+	for (depth = 1; ColorModeWorks && (depth <= vMacScreenDepth); ++depth) {
 
-		PatchAReservedOSLstEntry(pTo_ColorBitMode, 0x81);
+		PatchAReservedOSLstEntry(pTo_ColorBitMode[depth - 1], 0x80 + depth);
 		pTo_ColorVidParams = ReservePatchOSLstEntry();
 		PatchADatLstEntry(0x03 /* mVidParams */, 0x00000001);
-		PatchADatLstEntry(0x04 /* mDevType */,
-			(vMacScreenDepth < 4) ? 0x00000000 : 0x00000002);
-			/* 2 for direct devices, according to Basilisk II */
+		PatchADatLstEntry(0x04 /* mDevType */, 0x00000000);
 		PatchAnEndOfLst();
 
 		PatchAReservedOSLstEntry(pTo_ColorVidParams, 0x01);
 		PatchALong(0x0000002E); /* physical Block Size */
 		PatchALong(0x00000000); /* defmBaseOffset */
-		PatchAWord(vMacScreenByteWidth);
+		PatchAWord((vMacScreenWidth << depth) / 8);
 		PatchAWord(0x0000); /* Bounds.T */
 		PatchAWord(0x0000); /* Bounds.L */
 		PatchAWord(vMacScreenHeight); /* Bounds.B */
@@ -372,18 +374,10 @@ GLOBALFUNC blnr Vid_Init(void)
 		PatchALong(0x00000000); /* packSize not used */
 		PatchALong(0x00480000); /* bmHRes */
 		PatchALong(0x00480000); /* bmVRes */
-		PatchAWord((vMacScreenDepth < 4) ? 0x0000 : 0x0010);
-			/* bmPixelType */
-		PatchAWord(1 << vMacScreenDepth); /* bmPixelSize */
-		PatchAWord((vMacScreenDepth < 4) ? 0x0001 : 0x0003);
-			/* bmCmpCount */
-#if 4 == vMacScreenDepth
-		PatchAWord(0x0005); /* bmCmpSize */
-#elif 5 == vMacScreenDepth
-		PatchAWord(0x0008); /* bmCmpSize */
-#else
-		PatchAWord(1 << vMacScreenDepth); /* bmCmpSize */
-#endif
+		PatchAWord(0x0000); /* bmPixelType */
+		PatchAWord(1 << depth); /* bmPixelSize */
+		PatchAWord(0x0001); /* bmCmpCount */
+		PatchAWord(1 << depth); /* bmCmpSize */
 		PatchALong(0x00000000); /* bmPlaneBytes */
 
 	}
@@ -437,7 +431,7 @@ LOCALFUNC ui4r Vid_GetMode(void)
 {
 	return
 #if 0 != vMacScreenDepth
-		UseColorMode ? 129 :
+		UseColorMode ? (128 + ColorDepth) :
 #endif
 		128;
 }
@@ -447,8 +441,22 @@ LOCALFUNC tMacErr Vid_SetMode(ui4r v)
 #if 0 == vMacScreenDepth
 	UnusedParam(v);
 #else
-	if (UseColorMode != ((v != 128) && ColorModeWorks)) {
-		UseColorMode = ! UseColorMode;
+	blnr color;
+
+	if ((v < 128) || (v > 128 + vMacScreenDepth)) {
+		return mnvm_controlErr;
+	}
+	color = (v != 128) && ColorModeWorks;
+	if ((color != UseColorMode) || (color && (v - 128 != ColorDepth))) {
+		UseColorMode = color;
+		if (color) {
+			ColorDepth = v - 128;
+			/* white and black stay at the ends of the palette */
+			CLUT_reds[0] = CLUT_greens[0] = CLUT_blues[0] = 0xFFFF;
+			CLUT_reds[(1 << (1 << ColorDepth)) - 1] = 0;
+			CLUT_greens[(1 << (1 << ColorDepth)) - 1] = 0;
+			CLUT_blues[(1 << (1 << ColorDepth)) - 1] = 0;
+		}
 		ColorMappingChanged = trueblnr;
 	}
 #endif
@@ -459,6 +467,7 @@ GLOBALFUNC ui4r Vid_Reset(void)
 {
 #if 0 != vMacScreenDepth
 	UseColorMode = falseblnr;
+	ColorDepth = vMacScreenDepth;
 #endif
 	return 128;
 }
@@ -497,31 +506,14 @@ LOCALPROC FillScreenWithGrayPattern(void)
 
 #if 0 != vMacScreenDepth
 	if (UseColorMode) {
-#if 1 == vMacScreenDepth
-		ui5b pat = 0xCCCCCCCC;
-#elif 2 == vMacScreenDepth
-		ui5b pat = 0xF0F0F0F0;
-#elif 3 == vMacScreenDepth
-		ui5b pat = 0xFF00FF00;
-#elif 4 == vMacScreenDepth
-		ui5b pat = 0x00007FFF;
-#elif 5 == vMacScreenDepth
-		ui5b pat = 0x00000000;
-#endif
+		ui5b pat = (1 == ColorDepth) ? 0xCCCCCCCC
+			: (2 == ColorDepth) ? 0xF0F0F0F0 : 0xFF00FF00;
+
 		for (i = vMacScreenHeight; --i >= 0; ) {
-			for (j = vMacScreenByteWidth >> 2; --j >= 0; ) {
+			for (j = (vMacScreenWidth << ColorDepth) / 32; --j >= 0; ) {
 				*p1++ = pat;
-#if 5 == vMacScreenDepth
-				pat = (~ pat) & 0x00FFFFFF;
-#endif
 			}
-			pat = (~ pat)
-#if 4 == vMacScreenDepth
-				& 0x7FFF7FFF
-#elif 5 == vMacScreenDepth
-				& 0x00FFFFFF
-#endif
-				;
+			pat = ~ pat;
 		}
 	} else
 #endif
@@ -636,6 +628,8 @@ GLOBALPROC ExtnVideo_Access(CPTR p)
 								csParam + VDSetEntryRecord_csStart);
 							ui4r csCount = 1 + get_vm_word(
 								csParam + VDSetEntryRecord_csCount);
+							/* entries in the current mode's palette */
+							int size = 1 << (1 << ColorDepth);
 
 							if (((ui4r) 0xFFFF) == csStart) {
 								int i;
@@ -646,10 +640,10 @@ GLOBALPROC ExtnVideo_Access(CPTR p)
 									if (j == 0) {
 										/* ignore input, leave white */
 									} else
-									if (j == CLUT_size - 1) {
+									if (j == size - 1) {
 										/* ignore input, leave black */
 									} else
-									if (j >= CLUT_size) {
+									if (j >= size) {
 										/* out of range */
 										result = mnvm_paramErr;
 									} else
@@ -672,7 +666,7 @@ GLOBALPROC ExtnVideo_Access(CPTR p)
 								/* overflow */
 								result = mnvm_paramErr;
 							} else
-							if (csStart + csCount > CLUT_size) {
+							if (csStart + csCount > size) {
 								result = mnvm_paramErr;
 							} else
 							{
@@ -684,7 +678,7 @@ GLOBALPROC ExtnVideo_Access(CPTR p)
 									if (j == 0) {
 										/* ignore input, leave white */
 									} else
-									if (j == CLUT_size - 1) {
+									if (j == size - 1) {
 										/* ignore input, leave black */
 									} else
 									{

@@ -657,8 +657,8 @@ LOCALPROC HaveChangedScreenBuff(ui4r top, ui4r left,
 	if (UseColorMode) {
 		int i;
 
-		depth = vMacScreenDepth;
-		for (i = 0; i < CLUT_size; ++i) {
+		depth = ColorDepth;
+		for (i = 0; i < (1 << (1 << depth)); ++i) {
 			palette[i] = 0xFF000000u
 				| ((uint32_t)(CLUT_reds[i] >> 8) << 16)
 				| ((uint32_t)(CLUT_greens[i] >> 8) << 8)
@@ -3748,6 +3748,7 @@ label_retry:
 /* --- platform independent code can be thought of as going here --- */
 
 #include "PROGMAIN.h"
+#include "RTCEMDEV.h"
 
 LOCALPROC ZapOSGLUVars(void)
 {
@@ -3771,10 +3772,9 @@ LOCALPROC ReserveAllocAll(void)
 
 	ReserveAllocOneBlock(&screencomparebuff,
 		vMacScreenNumBytes, 5, trueblnr);
-#if UseControlKeys
+	/* on screen messages are drawn here */
 	ReserveAllocOneBlock(&CntrlDisplayBuff,
 		vMacScreenNumBytes, 5, falseblnr);
-#endif
 
 #if MySoundEnabled
 	ReserveAllocOneBlock((ui3p *)&TheSoundBuffer,
@@ -3918,6 +3918,16 @@ LOCALPROC UnInitOSGLU(void)
 #endif
 }
 
+GLOBALOSGLUPROC LoadSavedPRAM(ui3p pram, int size)
+{
+	Settings_LoadPRAM(pram, size);
+}
+
+GLOBALOSGLUPROC StorePRAM(const ui3b *pram, int size)
+{
+	Settings_SavePRAM(pram, size);
+}
+
 LOCALPROC ApplySettings(void)
 {
 	Settings_Resolution(&ScreenWidth, &ScreenHeight);
@@ -3950,6 +3960,7 @@ int main(int argc, char **argv)
 	ApplySettings();
 	if (InitOSGLU()) {
 		ProgramMain();
+		RTC_SavePRAM();
 	}
 	UnInitOSGLU();
 

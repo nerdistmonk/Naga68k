@@ -67,6 +67,8 @@ GLOBALVAR ui5b CurMacDelta = 0;
 #if 0 != vMacScreenDepth
 GLOBALVAR blnr UseColorMode = falseblnr;
 GLOBALVAR blnr ColorModeWorks = falseblnr;
+/* bits per pixel in colour mode, as a power of two: 1 to vMacScreenDepth */
+GLOBALVAR ui3r ColorDepth = vMacScreenDepth;
 #endif
 
 #if 0 != vMacScreenDepth
@@ -278,7 +280,7 @@ LOCALFUNC blnr ScreenFindChanges(ui3p screencurrentbuff,
 
 #if 0 != vMacScreenDepth
 	if (UseColorMode) {
-		depth = vMacScreenDepth;
+		depth = ColorDepth;
 	}
 #endif
 	row_bytes = (vMacScreenWidth << depth) / 8;
