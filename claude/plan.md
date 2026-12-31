@@ -60,8 +60,8 @@ Build order:
    renderer, VSync, sound output, show at startup. The Mac's window is
    resizable. The Input tab, click-to-capture and hotkeys are in too: Control
    goes to the Mac, Ctrl+Return full screen, Ctrl+F9 screenshot, Ctrl+F10
-   slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on. **Hotkeys, mouse
-   capture, wheel and screenshots are not yet tested.** Gamepad is in step 5.
+   slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on.    **Wheel, screenshots, full screen
+   with Ctrl+Return, right-click and the quit box are not yet tested.** Gamepad is in step 5.
    There is no "clear PRAM" menu item: the PRAM is not saved between runs.
 2. Screen resolutions, and 4 and 16 colours (the video ROM, `src/VIDEMDEV.c`,
    declares only 1-bit and the built-in depth).

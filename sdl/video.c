@@ -27,7 +27,7 @@ static void set_title(void)
 
 	snprintf(title, sizeof title, "%s%s%s%s", base_title,
 		*speed_name ? " - " : "", speed_name,
-		captured ? " (middle click releases the mouse)" : "");
+		captured ? " (middle click to release)" : "");
 	SDL_SetWindowTitle(window, title);
 }
 
