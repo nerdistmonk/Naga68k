@@ -2,8 +2,7 @@
 
 # Not ready for use, proceed at your own caution.
 
-A 24-bit Macintosh II emulator for Linux, taken from Mini vMac (originally by
-Paul C. Pratt, www.gryphel.com). GPL version 2 only; see `COPYING.txt`.
+A 24-bit Macintosh II emulator for Linux.
 
 Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
 68020 behaviour (flags, `CAS2`, exceptions, odd addresses, a `DIVS` crash).
@@ -20,3 +19,9 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
 Build:
 
     cmake -S . -B build && cmake --build build
+
+# Notice
+Parts used from Mini vMac (originally by Paul C. Pratt, www.gryphel.com). 
+GPL version 2 only; see `COPYING.txt`.
+
+Designed by nerdistmonk (R.Shaklfrd) and Programming by Claude Sonnet.
