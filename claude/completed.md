@@ -67,3 +67,58 @@ test program for it, before being fixed.
   Holding the mouse on the score opens its menu.
 - Sound output works: the startup sound and the System 4.1 beep were recorded
   with `SDL_AUDIO_DRIVER=disk`.
+- System 2.1 and 3.3 do not start on a Mac II (bomb ID 02).
+
+## GUI (2026-12-31)
+
+Like basilisk68k's (`src/SDL/` there): a settings window at startup, settings
+saved between runs. The Mac's resolution is picked there; the window's size is
+separate, and resizing it only scales the picture. Colour depth is set in the
+Mac's Monitors control panel. The Mac keeps running when its window loses
+focus. Design decided with the user, tab by tab.
+
+- **Menu:** start, save settings, clear PRAM, quit, keyboard shortcuts, about.
+  The PRAM is saved in `~/.config/naga68k/pram` when the Mac shuts down.
+- **Volumes:** disk list (6 drives) with on/off and drag to reorder, Add,
+  Create, Remove. The boot tick inserts that disk first. A 2047MB disk image
+  works, including writes near its end.
+- **Audio/Video:** window or full screen, resolution, integer scaling, nearest,
+  renderer (falls back if one cannot start), VSync, sound output.
+- **Resolutions:** 512x342, 512x384, 640x360, 640x480, 800x600, 960x540,
+  1024x576, 1024x768, 1152x864, 1280x720, all booted on System 6.0.8 and 4.3.
+  Video memory is 512KB, or 1MB when the screen needs more. Black & White, 4,
+  16 and 256 colours; the Mac starts in 256.
+- **Input:** keycode file, swap Command and Option, never grab the mouse, wheel
+  scrolls or moves the cursor, click to capture. Control goes to the Mac: Mini
+  vMac's control mode is gone.
+- **Hotkeys, fixed:** Ctrl+Return full screen, Ctrl+F9 screenshot, Ctrl+F10
+  slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on.
+- Tested: wheel arrow mode, screenshots, Ctrl+Return, right-click, keycode
+  file, both quit box buttons.
+- **Ports:** modem and printer port (None or FileWriter) and the FileWriter
+  folder.
+- **System:** RAM 1MB, 4MB or 8MB (default; the most a 24-bit Mac can have),
+  each booted on System 6.0.8; model and CPU shown only; speed limit; slow down
+  while idle; ROM file; show settings at startup.
+
+## FileWriter printing (2026-12-31)
+
+basilisk68k's FileWriter, copied unchanged into `sdl/`, fed by the serial chip
+(`src/SCCEMDEV.c`). Printed a TeachText document from System 6.0.8 with Apple's
+ImageWriter driver on both ports. The printer's answers go back to the Mac (one
+byte a tick, with a receive interrupt), so the driver learns there is a colour
+ribbon: a red folder prints in red from the Finder's Print Directory.
+
+## Speed (2026-12-31)
+
+1 Mac 128K, 2 Mac II (default), 3 IIci, 4 to 6 are 4x, 8x and 16x, 7 all out.
+1 to 3 change what an instruction costs (`PacedCycleCost`, `src/PROGMAIN.c`).
+MacBench 2.0 (bombs with divide by zero at 16x); the real figures are the
+results it ships:
+
+| | Processor | Real Mac | Floating Point | Real Mac |
+|---|---|---|---|---|
+| 128K | 0.32 | 0.33 (estimate; SE 0.37) | | no FPU |
+| Mac II | 1.24 | 1.24 | 4.09 | 1.90 |
+| IIci | 2.04 | 2.05 | 7.69 | 3.26 |
+

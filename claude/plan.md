@@ -28,127 +28,41 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
      bombed (ID 10) once and hung once. Traced: CalcMenuSize on menu 1 (the
      Apple menu) calls a menuProc handle (0x20c4) whose master pointer is then
      the ROM's Sony disk routine (0x831b20). Why the handle is stale is not
-     known, nor whether a real Mac II does it. MAME's Mac II could tell.
-     System 2.1 and 3.3 do not start on a Mac II (bomb ID 02); the game disk's
-     own 1984 system was not tried.
+     known, nor whether a real Mac II does it. MAME's Mac II could tell. The
+     game disk's own 1984 system was not tried.
    - Through the Looking Glass: no sound in about 90 seconds of play, though a
-     capture was not confirmed. Not known whether the emulator is at fault.
+     capture was not confirmed. Sound output itself works; not known whether
+     the emulator is at fault here.
    - Through the Looking Glass: scrambled screen in 256 colours; it runs with
      Monitors set to 2 colours (System 4.1). Not known whether a real Mac does
      the same.
-   - Speed: now starts at Macintosh II (see GUI).
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.
    - Fortran (Absoft MacFortran 2.4, a Disk Copy image): not yet tried. Check
      that a compiled program gives known answers.
-2. **basilisk68k's GUI** in `sdl/`: see GUI below. Do not copy the old
-   frontend's design.
+2. **Finish the GUI:** see GUI below.
 3. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
    networking, CUPS printing. Mini vMac's "extension" mechanism
    (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
    proven.
 4. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
-   A normal build shows 23: `OSGLUSDL.c` 12, `MINEM68K.c` 8, `M68KITAB.c` 2,
+   A normal build shows 20: `OSGLUSDL.c` 9, `MINEM68K.c` 8, `M68KITAB.c` 2,
    `SONYEMDV.c` 1.
 
 ## GUI
 
-Like basilisk68k's (`src/SDL/` there): a settings window at startup, settings
-saved between runs. The Mac's resolution is picked there and sent to the Mac;
-the window's size is separate, and resizing it only scales the picture. Colour
-depth is set in the Mac's Monitors control panel. Decided with the user, tab by
-tab (2026-12-31):
+Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
+built (see `claude/completed.md`). Do not copy the old frontend's design. Left:
 
-Build order:
-
-1. Window and settings window. **Both done** (2026-12-31): the settings window
-   has disks, ROM, speed, full screen, scale factor, integer scaling, nearest,
-   renderer, VSync, sound output, show at startup. The Mac's window is
-   resizable. The Input tab, click-to-capture and hotkeys are in too: Control
-   goes to the Mac, Ctrl+Return full screen, Ctrl+F9 screenshot, Ctrl+F10
-   slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on. Wheel (arrow mode),
-   screenshots, full screen with Ctrl+Return, right-click, keycode file and
-   both quit box buttons tested; wheel page mode is not (nothing on the test
-   disk uses Page keys). Gamepad is in step 5.
-   Known: with no ROM found, quitting still warns about damaging the disks.
-   A 2047MB disk image works, including writes near its end.
-   The PRAM is saved in `~/.config/naga68k/pram` when the Mac shuts down, and
-   File > Clear PRAM removes it.
-2. Screen resolutions, and 4 and 16 colours. **Done** (2026-12-31): 512x342,
-   512x384, 640x360, 640x480, 800x600, 960x540, 1024x576, 1024x768, 1152x864,
-   1280x720, all booted on System 6.0.8 and System 4.3. Video memory is 512KB, or 1MB when
-   the screen needs more. Black & White, 4, 16 and 256 are chosen in the Mac's
-   Monitors control panel; it starts in 256.
-3. RAM sizes. **Done** (2026-12-31): 1MB, 4MB, 8MB (default), each booted on
-   System 6.0.8, which reports the size chosen.
-4. FileWriter. **Done** (2026-12-31): Ports tab, basilisk68k's FileWriter in
-   `sdl/` unchanged, fed by the serial chip (`src/SCCEMDEV.c`). Printed a
-   TeachText document from System 6.0.8 with Apple's ImageWriter driver on the
-   printer port and the modem port. The printer's answers go back to the Mac
-   (one byte a tick, with a receive interrupt), so the driver learns there is a
-   colour ribbon: a red folder prints in red from the Finder's Print Directory.
-5. Polish: gamepad and the rest.
-
-The Mac keeps running when its window loses focus.
+- Gamepad settings and remapping (Input tab), and any other polish.
+- With no ROM found, quitting still warns about damaging the disks.
+- Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
+- Check that Naga rests between frames when idle.
+- Hidden until built: Add Folder (needs sharing), Ethernet, tunnelling, port
+  forwarding, real serial ports, CUPS.
 
 Remove `src/OSGLUSDL.c` once the new frontend does what it does.
-
-**Menu:** save settings, clear PRAM, quit, help, about.
-
-**Volumes:** disk list with on/off and drag to reorder (6 drives now), Add,
-Create, Remove. The boot tick inserts that disk first. Dropped: floppy tick,
-CD-ROM tick and driver, Add CD Drive. Add Folder is hidden until sharing exists.
-
-**Audio/Video:** start as window or full screen; resolution (the list in step
-2); scale factor, integer scaling, nearest; VSync; renderer
-(OpenGL, Software, Vulkan, falling back if one cannot start); sound output.
-Dropped: extra monitors, refresh rate (stays 60Hz), startup chime (the ROM
-should play its own; not checked), microphone.
-
-**Input:** keycode file; swap Command and Option; never grab the mouse; mouse
-wheel scrolls or moves the cursor; gamepad settings and remapping. The Control
-key goes to the Mac: Mini vMac's control mode is removed, its functions moving
-to the settings window and hotkeys.
-
-**Ports:** modem and printer port (None or FileWriter) and the FileWriter
-folder. Hidden until built: Ethernet, tunnelling, port forwarding, real serial
-ports, CUPS. Dropped: scanner, GDB server.
-FileWriter is built (step 4); CUPS could follow.
-
-**System:**
-
-- RAM: 1MB, 4MB or 8MB (the most a 24-bit Mac can have). Check 1MB boots.
-- Model: "Macintosh II", shown only. CPU: "68020 with FPU", shown only.
-- Speed limit: Macintosh 128K, Macintosh II (default), Macintosh IIci,
-  Macintosh Llama (4x), Macintosh Cheetah (8x), Macintosh Lightning (16x),
-  Unlimited.
-- Speed hotkeys, fixed (no setting): Ctrl+F10, F11, F12 as above.
-- "Slow down while the Mac is idle" switch.
-- ROM file; show the settings window at startup.
-- Dropped: ignore illegal memory accesses (Naga emulates all memory), don't use
-  CPU when idle (check that Naga rests between frames).
-
-**JIT tab:** gone.
-
-## Speed
-
-The speeds: 1 Mac 128K, 2 Mac II, 3 IIci, 4 to 6 are 4x, 8x and
-16x, 7 all out. 1 to 3 change what an instruction costs (`PacedCycleCost`,
-`src/PROGMAIN.c`). MacBench 2.0 (bombs with divide by zero at 16x):
-
-| | Processor | Real Mac | Floating Point | Real Mac |
-|---|---|---|---|---|
-| 128K | 0.32 | 0.33 (estimate; SE 0.37) | | no FPU |
-| Mac II | 1.24 | 1.24 | 4.09 | 1.90 |
-| IIci | 2.04 | 2.05 | 7.69 | 3.26 |
-
-The real figures are the results MacBench ships. Floating Point is about twice
-too fast, because every FPU opcode has the same cost (`DeCodeF`,
-`src/M68KITAB.c`). Decided to leave it that way: basilisk68k does not slow the
-FPU separately either (its governor only limits instructions per second), and the
-FPU is too complicated to slow down arbitrarily. The surcharge that was tried is
-dropped.
 
 ## Keep in mind
 
