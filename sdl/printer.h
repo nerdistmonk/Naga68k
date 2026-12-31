@@ -15,6 +15,8 @@ extern "C" {
 /* connects FileWriter to a port; pages go in dir */
 void Printer_Connect(int port, const char *dir);
 void Printer_Transmit(int port, unsigned char b);
+/* the next byte the printer is sending back, or -1 */
+int Printer_Receive(int port);
 void Printer_EachSecond(void);	/* saves a page that has gone quiet */
 void Printer_Close(void);	/* saves anything left */
 

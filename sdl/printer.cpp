@@ -12,6 +12,7 @@
 
 static FileWriter *writers[NUM_PORTS];
 static int idle_seconds[NUM_PORTS];
+static std::string replies[NUM_PORTS];	/* not yet read by the Mac */
 
 const char *filewriter_default_dir(void)
 {
@@ -34,10 +35,19 @@ void Printer_Transmit(int port, unsigned char b)
 {
 	if (!writers[port])
 		return;
-	/* the printer's answers are not sent back to the Mac yet */
-	std::string reply;
 	idle_seconds[port] = 0;
+	std::string reply;
 	FileWriterPut(writers[port], b, reply);
+	replies[port] += reply;
+}
+
+int Printer_Receive(int port)
+{
+	if (replies[port].empty())
+		return -1;
+	unsigned char b = replies[port][0];
+	replies[port].erase(0, 1);
+	return b;
 }
 
 void Printer_EachSecond(void)
@@ -53,5 +63,6 @@ void Printer_Close(void)
 		if (writers[port])
 			FileWriterDelete(writers[port]);
 		writers[port] = NULL;
+		replies[port].clear();
 	}
 }

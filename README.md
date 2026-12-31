@@ -21,7 +21,7 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
   from the folder it is run from. Settings are saved in
   `~/.config/naga68k/settings`, and the Mac's PRAM in `pram` beside it.
 - A port set to FileWriter is an ImageWriter II that saves pages as PNG files,
-  by default in `~/MacOS Printouts`.
+  by default in `~/MacOS Printouts`. It has a colour ribbon.
 - Options: `--gui`, `--no-gui`, `--speed 1` to `7`.
 
 Build:

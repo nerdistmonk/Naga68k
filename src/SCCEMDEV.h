@@ -28,4 +28,6 @@ EXPORTFUNC blnr SCC_InterruptsEnabled(void);
 
 #if EmLocalTalk
 EXPORTPROC LocalTalkTick(void);
+#else
+EXPORTPROC SCC_ReceiveTick(void);	/* call each sixtieth of a second */
 #endif

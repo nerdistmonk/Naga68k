@@ -350,9 +350,7 @@ typedef struct {
 	blnr TxUnderrun;
 	blnr SyncHunt;
 	blnr TxIP; /* Transmit Interrupt Pending */
-#if EmLocalTalk
 	ui3r RxBuff;
-#endif
 #if EmLocalTalk
 	/* otherwise TxBufferEmpty always true */
 	/*
@@ -424,12 +422,8 @@ typedef struct {
 #if SCC_TrackMore
 	ui3r TBitsPerChar;
 #endif
-#if EmLocalTalk || SCC_TrackMore
 	ui3r RxIntMode;
-#endif
-#if EmLocalTalk || SCC_TrackMore
 	blnr FirstChar;
-#endif
 #if EmLocalTalk || SCC_TrackMore
 	ui3r SyncMode;
 #endif
@@ -449,10 +443,7 @@ typedef struct {
 			not emulating mouse this way, leave false.
 		*/
 #endif
-#if EmLocalTalk
-	/* otherwise RxChrAvail always false */
 	blnr RxChrAvail;
-#endif
 #if 0 /* RxOverrun always false */
 	blnr RxOverrun;
 #endif
@@ -528,6 +519,15 @@ EXPORTFUNC blnr SCC_InterruptsEnabled(void)
 }
 
 /* ---- */
+
+#if ! EmLocalTalk
+LOCALFUNC blnr SCC_RxIntPending(int chan)
+{
+	return SCC.a[chan].RxChrAvail
+		&& ((2 == SCC.a[chan].RxIntMode)
+			|| ((1 == SCC.a[chan].RxIntMode) && SCC.a[chan].FirstChar));
+}
+#endif
 
 /* Function used to update the interrupt state of the SCC */
 LOCALPROC CheckSCCInterruptFlag(void)
@@ -630,9 +630,19 @@ LOCALPROC CheckSCCInterruptFlag(void)
 		}
 	}
 #endif
+#if ! EmLocalTalk
+	if (SCC_RxIntPending(0)) {
+		SCC.SCC_Interrupt_Type = SCC_A_Rx;
+	} else
+#endif
 	if (SCC.a[0].TxIP && SCC.a[0].TxIE) {
 		SCC.SCC_Interrupt_Type = SCC_A_Tx_Empty;
 	} else
+#if ! EmLocalTalk
+	if (SCC_RxIntPending(1)) {
+		SCC.SCC_Interrupt_Type = SCC_B_Rx;
+	} else
+#endif
 #if EmLocalTalk
 	if (ReceiveBInterrupt) {
 		SCC.SCC_Interrupt_Type = SCC_B_Rx;
@@ -704,13 +714,8 @@ LOCALPROC SCC_InitChannel(int chan)
 LOCALPROC SCC_ResetChannel(int chan)
 {
 /* RR 0 */
-#if EmLocalTalk
 	SCC.a[chan].RxBuff = 0;
-#endif
-#if EmLocalTalk
-	/* otherwise RxChrAvail always false */
 	SCC.a[chan].RxChrAvail = falseblnr;
-#endif
 #if 0 /* ZeroCount always false */
 	SCC.a[chan].ZeroCount = falseblnr;
 #endif
@@ -791,12 +796,8 @@ LOCALPROC SCC_ResetChannel(int chan)
 #if SCC_TrackMore
 	SCC.a[chan].TBitsPerChar = 0;
 #endif
-#if EmLocalTalk || SCC_TrackMore
 	SCC.a[chan].RxIntMode = 0;
-#endif
-#if EmLocalTalk || SCC_TrackMore
 	SCC.a[chan].FirstChar = falseblnr;
-#endif
 #if EmLocalTalk || SCC_TrackMore
 	SCC.a[chan].SyncMode = 0;
 #endif
@@ -955,6 +956,25 @@ GLOBALPROC LocalTalkTick(void)
 
 			SCC_RxBuffAdvance();
 			/* We can update the rx interrupt if enabled */
+			CheckSCCInterruptFlag();
+		}
+	}
+}
+
+#else
+
+/* Takes one byte a tick from whatever is on each port, if anything. */
+GLOBALPROC SCC_ReceiveTick(void)
+{
+	int chan;
+
+	for (chan = 0; chan < 2; ++chan) {
+		int b = Printer_Receive(chan);
+
+		/* a byte arriving while the receiver is off is lost */
+		if ((b >= 0) && SCC.a[chan].RxEnable) {
+			SCC.a[chan].RxBuff = b;
+			SCC.a[chan].RxChrAvail = trueblnr;
 			CheckSCCInterruptFlag();
 		}
 	}
@@ -1125,10 +1145,7 @@ LOCALFUNC ui3r SCC_GetRR0(int chan)
 #if 0 /* ZeroCount always false */
 		| (SCC.a[chan].ZeroCount ? (1 << 1) : 0)
 #endif
-#if EmLocalTalk
-		/* otherwise RxChrAvail always false */
 		| (SCC.a[chan].RxChrAvail ? (1 << 0) : 0)
-#endif
 		;
 }
 
@@ -1310,14 +1327,10 @@ LOCALFUNC ui3r SCC_GetRR8(int chan)
 			value = 0x7E;
 		}
 #else
-		/* Rx Enable */
-#if (CurEmMd >= kEmMd_SE) && (CurEmMd <= kEmMd_IIx)
-		/* don't report */
-#else
-		ReportAbnormalID(0x0707, "read rr8 when RxEnable");
-#endif
-
-		/* Input 1 byte from Modem Port/Printer into Data */
+		value = SCC.a[chan].RxBuff;
+		SCC.a[chan].RxChrAvail = falseblnr;
+		SCC.a[chan].FirstChar = falseblnr;
+		CheckSCCInterruptFlag();
 #endif
 	} else {
 		/* happens on boot with appletalk on */
@@ -1519,9 +1532,7 @@ LOCALPROC SCC_PutWR0(ui3r Data, int chan)
 			SCC_DbgLogChanCmnd(chan,
 				"Enable Int on next Rx char");
 #endif
-#if EmLocalTalk || SCC_TrackMore
 			SCC.a[chan].FirstChar = trueblnr;
-#endif
 			/* happens in MacCheck */
 			break;
 		case 5:
@@ -1617,7 +1628,6 @@ LOCALPROC SCC_PutWR1(ui3r Data, int chan)
 	}
 #endif
 
-#if EmLocalTalk || SCC_TrackMore
 	{
 		ui3r NewRxIntMode = (Data >> 3) & 3;
 		if (SCC.a[chan].RxIntMode != NewRxIntMode) {
@@ -1653,9 +1663,9 @@ LOCALPROC SCC_PutWR1(ui3r Data, int chan)
 						"Rx INT on special condition only");
 					break;
 			}
+			CheckSCCInterruptFlag();
 		}
 	}
-#endif
 
 #if SCC_TrackMore
 	{
@@ -1892,6 +1902,11 @@ LOCALPROC SCC_PutWR3(ui3r Data, int chan)
 				if (0 != chan) {
 					LocalTalkTick();
 				}
+			}
+#else
+			if (! NewRxEnable) {
+				SCC.a[chan].RxChrAvail = falseblnr;
+				CheckSCCInterruptFlag();
 			}
 #endif
 		}

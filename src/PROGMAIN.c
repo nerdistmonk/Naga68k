@@ -179,6 +179,8 @@ LOCALPROC SixtiethSecondNotify(void)
 
 #if EmLocalTalk
 	LocalTalkTick();
+#else
+	SCC_ReceiveTick();
 #endif
 #if EmRTC
 	RTC_Interrupt();

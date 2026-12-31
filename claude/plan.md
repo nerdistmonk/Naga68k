@@ -67,13 +67,17 @@ Build order:
    renderer, VSync, sound output, show at startup. The Mac's window is
    resizable. The Input tab, click-to-capture and hotkeys are in too: Control
    goes to the Mac, Ctrl+Return full screen, Ctrl+F9 screenshot, Ctrl+F10
-   slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on.    **Wheel, screenshots, full screen
-   with Ctrl+Return, right-click and the quit box are not yet tested.** Gamepad is in step 5.
+   slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on. Wheel (arrow mode),
+   screenshots, full screen with Ctrl+Return, right-click, keycode file and
+   both quit box buttons tested; wheel page mode is not (nothing on the test
+   disk uses Page keys). Gamepad is in step 5.
+   Known: with no ROM found, quitting still warns about damaging the disks.
+   A 2047MB disk image works, including writes near its end.
    The PRAM is saved in `~/.config/naga68k/pram` when the Mac shuts down, and
    File > Clear PRAM removes it.
 2. Screen resolutions, and 4 and 16 colours. **Done** (2026-12-31): 512x342,
    512x384, 640x360, 640x480, 800x600, 960x540, 1024x576, 1024x768, 1152x864,
-   1280x720, all booted on System 6.0.8. Video memory is 512KB, or 1MB when
+   1280x720, all booted on System 6.0.8 and System 4.3. Video memory is 512KB, or 1MB when
    the screen needs more. Black & White, 4, 16 and 256 are chosen in the Mac's
    Monitors control panel; it starts in 256.
 3. RAM sizes. **Done** (2026-12-31): 1MB, 4MB, 8MB (default), each booted on
@@ -81,9 +85,9 @@ Build order:
 4. FileWriter. **Done** (2026-12-31): Ports tab, basilisk68k's FileWriter in
    `sdl/` unchanged, fed by the serial chip (`src/SCCEMDEV.c`). Printed a
    TeachText document from System 6.0.8 with Apple's ImageWriter driver on the
-   printer port: four correct pages. The printer's answers are not sent back to
-   the Mac, so drivers cannot ask it what it is (colour ribbon); the modem port
-   is not tested.
+   printer port and the modem port. The printer's answers go back to the Mac
+   (one byte a tick, with a receive interrupt), so the driver learns there is a
+   colour ribbon: a red folder prints in red from the Finder's Print Directory.
 5. Polish: gamepad and the rest.
 
 The Mac keeps running when its window loses focus.
