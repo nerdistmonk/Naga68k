@@ -42,6 +42,7 @@ void Settings_Input(input_options *options);
 void Settings_LoadPRAM(unsigned char *pram, int size);
 void Settings_SavePRAM(const unsigned char *pram, int size);
 
+int Settings_RAM(void);			/* MB */
 void Settings_Resolution(int *width, int *height);	/* of the Mac */
 void Settings_Video(video_options *options);
 int Settings_FullScreen(void);

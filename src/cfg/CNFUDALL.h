@@ -29,6 +29,8 @@
 extern int ScreenWidth;
 extern int ScreenHeight;
 extern unsigned long VidMemSize;
+extern unsigned long RamSizeA;
+extern unsigned long RamSizeB;
 
 #define kROM_Size 0x00040000
 

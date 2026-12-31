@@ -66,6 +66,10 @@ static const char *const resolution_names[] = {
 };
 static int resolution = 3;
 
+static const int ram_sizes[] = { 1, 4, 8 };	/* MB */
+static const char *const ram_names[] = { "1MB", "4MB", "8MB" };
+static int ram_choice = 2;
+
 /*
  *  A keycode file has one "<SDL scancode> <Mac keycode>" pair per line, as for
  *  basilisk68k. Returns false if it cannot be read.
@@ -159,6 +163,10 @@ static void load_settings(void)
 			for (int i = 0; i < IM_ARRAYSIZE(resolutions); i++)
 				if (!strcmp(value, resolution_names[i]))
 					resolution = i;
+		} else if (!strcmp(line, "ram")) {
+			for (int i = 0; i < IM_ARRAYSIZE(ram_sizes); i++)
+				if (atoi(value) == ram_sizes[i])
+					ram_choice = i;
 		} else if (!strcmp(line, "autoslow")) {
 			auto_slow = atoi(value) != 0;
 		} else if (!strcmp(line, "showsettings")) {
@@ -196,6 +204,7 @@ static bool save_settings(void)
 		use_keycodes, swap_opt_cmd, never_grab, wheel_mode, wheel_lines,
 		auto_slow);
 	fprintf(f, "resolution %s\n", resolution_names[resolution]);
+	fprintf(f, "ram %d\n", ram_sizes[ram_choice]);
 	if (!keycode_file.empty())
 		fprintf(f, "keycodefile %s\n", keycode_file.c_str());
 	for (const volume_t &v : volumes)
@@ -501,7 +510,8 @@ static void draw_system_pane(void)
 
 	ImGui::TextUnformatted("Model: Macintosh II");
 	ImGui::TextUnformatted("CPU: 68020 with FPU");
-	ImGui::TextUnformatted("RAM: 8MB");
+	ImGui::SetNextItemWidth(260 * scale);
+	ImGui::Combo("RAM size", &ram_choice, ram_names, IM_ARRAYSIZE(ram_names));
 	ImGui::Spacing();
 
 	ImGui::SetNextItemWidth(260 * scale);
@@ -708,6 +718,11 @@ void Settings_Input(input_options *options)
 	options->wheel_mode = wheel_mode;
 	options->wheel_lines = wheel_lines;
 	options->keycodes = keycodes;
+}
+
+int Settings_RAM(void)
+{
+	return ram_sizes[ram_choice];
 }
 
 void Settings_Resolution(int *width, int *height)

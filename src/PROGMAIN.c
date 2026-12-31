@@ -64,6 +64,8 @@
 int ScreenWidth = 640;
 int ScreenHeight = 480;
 unsigned long VidMemSize = 0x00080000;
+unsigned long RamSizeA = 0x00400000;
+unsigned long RamSizeB = 0x00400000;
 
 /*
 	ReportAbnormalID unused 0x1002 - 0x10FF

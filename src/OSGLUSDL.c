@@ -3930,6 +3930,9 @@ GLOBALOSGLUPROC StorePRAM(const ui3b *pram, int size)
 
 LOCALPROC ApplySettings(void)
 {
+	/* 8MB is two banks of 4; less goes in the first bank alone */
+	RamSizeA = (Settings_RAM() >= 4) ? 0x00400000 : 0x00100000;
+	RamSizeB = (Settings_RAM() >= 8) ? 0x00400000 : 0;
 	Settings_Resolution(&ScreenWidth, &ScreenHeight);
 	/* more than the usual 512KB only if 256 colours need it */
 	if ((unsigned long)ScreenWidth * (unsigned long)ScreenHeight

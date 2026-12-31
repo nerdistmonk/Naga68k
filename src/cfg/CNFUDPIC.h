@@ -29,8 +29,9 @@
 #define kAutoSlowSubTicks 16384
 #define kAutoSlowTime 60
 
-#define kRAMa_Size 0x00400000
-#define kRAMb_Size 0x00400000
+/* the two memory banks, chosen in the settings window */
+#define kRAMa_Size RamSizeA
+#define kRAMb_Size RamSizeB
 
 #define IncludeVidMem 1
 /* 512KB, or 1MB for the screens that need it; a power of two */

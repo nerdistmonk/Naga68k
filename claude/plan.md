@@ -12,9 +12,9 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 
 ## Layout
 
-- `src/`: emulator. `src/cfg/` holds the build settings (256 colours at most,
-  8MB; the resolution is chosen at startup). `src/drivers/` is driver source,
-  not built.
+- `src/`: emulator. `src/cfg/` holds the build settings (256 colours at most;
+  resolution and RAM size are chosen at startup). `src/drivers/` is driver
+  source, not built.
 - `src/fpu/`: basilisk68k's FPU, unchanged; copy fixes straight across.
 - `sdl/`: the new frontend: settings window and the Mac's window.
   `src/OSGLUSDL.c` still handles input, sound and disks.
@@ -76,7 +76,8 @@ Build order:
    1280x720, all booted on System 6.0.8. Video memory is 512KB, or 1MB when
    the screen needs more. Black & White, 4, 16 and 256 are chosen in the Mac's
    Monitors control panel; it starts in 256.
-3. RAM sizes.
+3. RAM sizes. **Done** (2026-12-31): 1MB, 4MB, 8MB (default), each booted on
+   System 6.0.8, which reports the size chosen.
 4. FileWriter.
 5. Polish: gamepad and the rest.
 

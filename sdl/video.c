@@ -9,6 +9,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 static SDL_Window *window = NULL;
@@ -54,9 +55,16 @@ bool Video_Open(const char *title, int width, int height,
 		fprintf(stderr, "SDL_CreateWindow fails: %s\n", SDL_GetError());
 		return false;
 	}
-	/* not possible on Wayland, so failure does not matter */
-	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED,
-		SDL_WINDOWPOS_CENTERED);
+	/*
+		Not on Wayland: a window cannot be placed there, and for a full screen
+		one SDL turns this into a request for one particular monitor.
+	*/
+	if (! options->fullscreen
+		&& (0 != strcmp(SDL_GetCurrentVideoDriver(), "wayland")))
+	{
+		SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED,
+			SDL_WINDOWPOS_CENTERED);
+	}
 
 	renderer = SDL_CreateRenderer(window, NULL);
 	if (NULL == renderer) {

@@ -768,8 +768,7 @@ LOCALPROC SetUp_RAM24(void)
 	ATTer r;
 	ui5r bankbit = 0x00100000 << (((VIA2_iA7 << 1) | VIA2_iA6) << 1);
 
-#if kRAMa_Size == kRAMb_Size
-	if (kRAMa_Size == bankbit) {
+	if ((kRAMa_Size == kRAMb_Size) && (kRAMa_Size == bankbit)) {
 		/* properly set up balanced RAM */
 		r.cmpmask = 0x00FFFFFF & ~ ((1 << kRAM_ln2Spc) - 1);
 		r.cmpvalu = 0;
@@ -777,13 +776,10 @@ LOCALPROC SetUp_RAM24(void)
 		r.usebase = RAM;
 		r.Access = kATTA_readwritereadymask;
 		AddToATTList(&r);
-	} else
-#endif
-	{
+	} else {
 		bankbit &= 0x00FFFFFF; /* if too large, always use RAMa */
 
-		if (0 != bankbit) {
-#if kRAMb_Size != 0
+		if ((0 != bankbit) && (0 != kRAMb_Size)) {
 			r.cmpmask = bankbit
 				| (0x00FFFFFF & ~ ((1 << kRAM_ln2Spc) - 1));
 			r.cmpvalu = bankbit;
@@ -791,7 +787,6 @@ LOCALPROC SetUp_RAM24(void)
 			r.usebase = kRAMa_Size + RAM;
 			r.Access = kATTA_readwritereadymask;
 			AddToATTList(&r);
-#endif
 		}
 
 		{
@@ -971,8 +966,7 @@ LOCALPROC SetUp_address32(void)
 	} else {
 		ui5r bankbit =
 			0x00100000 << (((VIA2_iA7 << 1) | VIA2_iA6) << 1);
-#if kRAMa_Size == kRAMb_Size
-		if (kRAMa_Size == bankbit) {
+		if ((kRAMa_Size == kRAMb_Size) && (kRAMa_Size == bankbit)) {
 			/* properly set up balanced RAM */
 			r.cmpmask = ~ ((1 << 30) - 1);
 			r.cmpvalu = 0;
@@ -980,17 +974,15 @@ LOCALPROC SetUp_address32(void)
 			r.usebase = RAM;
 			r.Access = kATTA_readwritereadymask;
 			AddToATTList(&r);
-		} else
-#endif
-		{
-#if kRAMb_Size != 0
-			r.cmpmask = bankbit | ~ ((1 << 30) - 1);
-			r.cmpvalu = bankbit;
-			r.usemask = kRAMb_Size - 1;
-			r.usebase = kRAMa_Size + RAM;
-			r.Access = kATTA_readwritereadymask;
-			AddToATTList(&r);
-#endif
+		} else {
+			if (0 != kRAMb_Size) {
+				r.cmpmask = bankbit | ~ ((1 << 30) - 1);
+				r.cmpvalu = bankbit;
+				r.usemask = kRAMb_Size - 1;
+				r.usebase = kRAMa_Size + RAM;
+				r.Access = kATTA_readwritereadymask;
+				AddToATTList(&r);
+			}
 
 			r.cmpmask = bankbit | ~ ((1 << 30) - 1);
 			r.cmpvalu = 0;
