@@ -28,9 +28,8 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
    - Through the Looking Glass: scrambled screen in 256 colours; it runs with
      Monitors set to 2 colours (System 4.1). Not known whether a real Mac does
      the same.
-   - Speed (see Speed calibration): 1x is too slow, and the 16x default
-     (`WantInitSpeedValue` 4, `src/cfg/CNFUDOSG.h`) is far too fast for games.
-     Hold Ctrl, press S then Z for 1x. New rate and default not yet decided.
+   - Speed keys (Ctrl+S, then 1 to 7; see Speed): the default is still 16x,
+     far too fast for games. The user has not said whether to change it.
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.
@@ -51,29 +50,22 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
    `SONYEMDV.c` 1.
 5. **T0 trace:** not emulated; fails the CPU tests.
 
-## Speed calibration (in progress, 2026-12-31)
+## Speed
 
-Measured with MacBench 2.0 (its Processor test takes about 20 minutes at 1x;
-press OK on the "may take a while" box). It bombs with divide by zero at 16x.
+The speed keys (Ctrl+S): 1 Mac 128K, 2 Mac II, 3 IIci, 4 to 6 are 4x, 8x and
+16x, 7 all out. 1 to 3 change what an instruction costs (`PacedCycleCost`,
+`src/PROGMAIN.c`). MacBench 2.0 (bombs with divide by zero at 16x):
 
-| | Processor score |
-|---|---|
-| Naga68k at 1x | 0.78 |
-| Target: real Mac II | about 1.1 (estimate) |
-| Real IIci, 68030 25 MHz | 2.05 |
-| basilisk68k's 68030 16 MHz target (IIci scaled) | 1.31 |
-| Quadra 630 (MacBench's baseline) | 10.00 |
+| | Processor | Real Mac | Floating Point | Real Mac |
+|---|---|---|---|---|
+| 128K | 0.32 | 0.33 (estimate; SE 0.37) | | no FPU |
+| Mac II | 1.24 | 1.24 | 4.09 | 1.90 |
+| IIci | 2.04 | 2.05 | 7.69 | 3.26 |
 
-MacBench ships no Mac II result. The target assumes a IIci is 75% to 100%
-faster than a Mac II (from the user, via Gemini; not verified). Floating Point
-score at 1x: 2.40, very likely far too fast: every FPU opcode is charged the
-same flat cost (`DeCodeF`, `src/M68KITAB.c`), whereas a 68881's vary widely. No
-real Mac II Floating Point figure yet.
-
-1x is clocked at 15.67 MHz (`kMyClockMult` 2), but instruction costs appear to
-be 68000 timings (`src/M68KITAB.c`, `WantCycByPriOp`). The speed keys only
-double (1x to 32x), so matching means changing the 1x rate. See basilisk68k
-`src/core/cpu_speed.h` for how it was done there.
+The real figures are the results MacBench ships. Floating Point is about twice
+too fast, because every FPU opcode has the same cost (`DeCodeF`,
+`src/M68KITAB.c`). A surcharge on FPU arithmetic is being tried, not committed:
+one IIci run with it bombed with "illegal instruction", cause not yet known.
 
 ## Keep in mind
 
@@ -130,8 +122,9 @@ Nothing outside the repositories survives a session.
    and as needed the System 4.3 disks, Through the Looking Glass, *Inside
    Macintosh* Volume V and *Designing Cards and Drivers*. None of these go in
    the repository.
-7. For the real-program and speed tests, also: `sys7.7z` (7.5.3 boot disk),
-   `MacBench_2_0.sit`, `matlab_student_4_0_0.zip`,
+7. For the real-program and speed tests, also: the user's own 7.5.3 system disk
+   (has MacBench and Apple Personal Diagnostics installed; else `sys7.7z` and
+   `MacBench_2_0.sit`), `matlab_student_4_0_0.zip`,
    `FloatingFractals.sea.hqx` and `Absoft_MacFortran_2.4.img.sit`. Make a
    second disk with `hformat`, copy files on with `hcopy`, and attach it as
    `disk2.dsk`. Unpack `.sit` files with `unar` and rebuild MacBinary II

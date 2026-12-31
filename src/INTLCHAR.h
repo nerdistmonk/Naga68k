@@ -1818,22 +1818,22 @@ LOCALFUNC char * GetSubstitutionStr(char x)
 		case 's':
 			switch (SpeedValue) {
 				case 0:
-					s = "1x";
+					s = "Mac 128K";
 					break;
 				case 1:
-					s = "2x";
+					s = "Mac II";
 					break;
 				case 2:
-					s = "4x";
+					s = "Mac IIci";
 					break;
 				case 3:
-					s = "8x";
+					s = "4x";
 					break;
 				case 4:
-					s = "16x";
+					s = "8x";
 					break;
 				case 5:
-					s = "32x";
+					s = "16x";
 					break;
 				default:
 					s = kStrSpeedValueAllOut;

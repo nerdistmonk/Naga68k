@@ -387,6 +387,22 @@ LOCALPROC m68k_go_nCycles_1(ui5b n)
 
 LOCALVAR ui5b ExtraSubTicksToDo = 0;
 
+/*
+	SpeedValue 0, 1 and 2 (Mac 128K, Mac II, IIci) keep 1x timing and
+	change what an instruction costs, so they can be slower than 1x or
+	a fraction above it. 3, 4 and 5 (4x, 8x, 16x) run extra time.
+	Costs are fitted to MacBench 2.0 Processor scores against the real
+	results it ships: Mac II 1.24, IIci 2.05. For the 128K it has none:
+	0.33 is an estimate a bit under the SE's 0.37. Some extra cycles
+	(MOVEM, shifts) are not scaled, so scores are not simply 1/cost.
+*/
+#define kNumPacedSpeeds 3
+#define kFirstMultipliedSpeed kNumPacedSpeeds
+
+LOCALVAR const ui4r PacedCycleCost[kNumPacedSpeeds] = {
+	656, 147, 74
+};
+
 LOCALPROC DoEmulateOneTick(void)
 {
 #if EnableAutoSlow
@@ -412,6 +428,9 @@ LOCALPROC DoEmulateOneTick(void)
 
 	SixtiethSecondNotify();
 
+	m68k_SetCycleCost((SpeedValue < kNumPacedSpeeds)
+		? PacedCycleCost[SpeedValue] : 256);
+
 	m68k_go_nCycles_1(CyclesScaledPerTick);
 
 	SixtiethEndNotify();
@@ -419,7 +438,9 @@ LOCALPROC DoEmulateOneTick(void)
 	if ((ui3b) -1 == SpeedValue) {
 		ExtraSubTicksToDo = (ui5b) -1;
 	} else {
-		ui5b ExtraAdd = (kNumSubTicks << SpeedValue) - kNumSubTicks;
+		/* 3, 4, 5 are 4x, 8x, 16x */
+		ui5b ExtraAdd = (SpeedValue < kFirstMultipliedSpeed) ? 0
+			: (kNumSubTicks << (SpeedValue - 1)) - kNumSubTicks;
 		ui5b ExtraLimit = ExtraAdd << 3;
 
 		ExtraSubTicksToDo += ExtraAdd;

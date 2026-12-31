@@ -34,6 +34,7 @@ EXPORTFUNC si5r GetCyclesRemaining(void);
 EXPORTPROC SetCyclesRemaining(si5r n);
 
 EXPORTPROC m68k_go_nCycles(ui5b n);
+EXPORTPROC m68k_SetCycleCost(ui5r cost);
 
 /*
 	general purpose access of address space

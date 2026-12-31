@@ -826,25 +826,25 @@ LOCALPROC DoControlModeKey(ui3r key)
 					ControlMessage = kCntrlMsgNewAutoSlow;
 					break;
 #endif
-				case MKC_Z:
+				case MKC_1:
 					SetSpeedValue(0);
 					break;
-				case MKC_1:
+				case MKC_2:
 					SetSpeedValue(1);
 					break;
-				case MKC_2:
+				case MKC_3:
 					SetSpeedValue(2);
 					break;
-				case MKC_3:
+				case MKC_4:
 					SetSpeedValue(3);
 					break;
-				case MKC_4:
+				case MKC_5:
 					SetSpeedValue(4);
 					break;
-				case MKC_5:
+				case MKC_6:
 					SetSpeedValue(5);
 					break;
-				case MKC_A:
+				case MKC_7:
 					SetSpeedValue((ui3b) -1);
 					break;
 			}
@@ -939,13 +939,13 @@ LOCALPROC DrawCellsControlModeBody(void)
 			break;
 		case kCntrlMsgSpeedControlStart:
 			DrawCellsOneLineStr(kStrCurrentSpeed);
-			DrawCellsKeyCommand("Z", "1x");
-			DrawCellsKeyCommand("1", "2x");
-			DrawCellsKeyCommand("2", "4x");
-			DrawCellsKeyCommand("3", "8x");
-			DrawCellsKeyCommand("4", "16x");
-			DrawCellsKeyCommand("5", "32x");
-			DrawCellsKeyCommand("A", kStrSpeedAllOut);
+			DrawCellsKeyCommand("1", "Mac 128K");
+			DrawCellsKeyCommand("2", "Mac II");
+			DrawCellsKeyCommand("3", "Mac IIci");
+			DrawCellsKeyCommand("4", "4x");
+			DrawCellsKeyCommand("5", "8x");
+			DrawCellsKeyCommand("6", "16x");
+			DrawCellsKeyCommand("7", kStrSpeedAllOut);
 			DrawCellsBlankLine();
 			DrawCellsKeyCommand("D", kStrSpeedStopped);
 			DrawCellsKeyCommand("B", kStrSpeedBackToggle);

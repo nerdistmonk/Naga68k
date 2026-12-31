@@ -768,6 +768,16 @@ LOCALPROC BreakPointAction(void)
 
 #endif
 
+/* what each instruction is charged, in 256ths of its table cost */
+LOCALVAR ui5r CycleCost = 256;
+
+#define ScaledCycles(c) (((ui5r)(c) * CycleCost) >> 8)
+
+GLOBALPROC m68k_SetCycleCost(ui5r cost)
+{
+	CycleCost = cost;
+}
+
 LOCALINLINEPROC DecodeNextInstruction(func_pointer_t *d, ui4rr *Cycles,
 	DecOpYR *y)
 {
@@ -783,7 +793,7 @@ LOCALINLINEPROC DecodeNextInstruction(func_pointer_t *d, ui4rr *Cycles,
 	V_regs.CurDecOp = p;
 #endif
 	MainClas = p->x.MainClas;
-	*Cycles = p->x.Cycles;
+	*Cycles = ScaledCycles(p->x.Cycles);
 	*y = p->y;
 #if WantDumpTable
 	DumpTable[MainClas] ++;
@@ -6361,7 +6371,7 @@ LOCALIPROC DoCodeMoveEaCR(void)
 LOCALPROC DoPrivilegeViolation(void)
 {
 #if WantCloserCyc
-	V_MaxCyclesToGo += GetDcoCycles(V_regs.CurDecOp);
+	V_MaxCyclesToGo += ScaledCycles(GetDcoCycles(V_regs.CurDecOp));
 	V_MaxCyclesToGo -=
 		(34 * kCycleScale + 4 * RdAvgXtraCyc + 3 * WrAvgXtraCyc);
 #endif
@@ -6884,7 +6894,7 @@ LOCALIPROC DoCodeTrapV(void)
 
 	if (VFLG != 0) {
 #if WantCloserCyc
-		V_MaxCyclesToGo += GetDcoCycles(V_regs.CurDecOp);
+		V_MaxCyclesToGo += ScaledCycles(GetDcoCycles(V_regs.CurDecOp));
 		V_MaxCyclesToGo -=
 			(34 * kCycleScale + 4 * RdAvgXtraCyc + 3 * WrAvgXtraCyc);
 #endif
