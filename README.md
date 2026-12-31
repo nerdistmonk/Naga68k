@@ -27,7 +27,7 @@ Build:
     cmake -S . -B build && cmake --build build
 
 # Notice
-Parts used from Mini vMac (originally by Paul C. Pratt, www.gryphel.com). 
+Uses code from MinivMac (originally by Paul C. Pratt, www.gryphel.com). 
 GPL version 2 only; see `COPYING.txt`.
 
 Designed by nerdistmonk (R.Shaklfrd) and Programming by Claude Sonnet.
