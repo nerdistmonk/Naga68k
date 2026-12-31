@@ -1085,29 +1085,158 @@ LOCALFUNC ui3r SDLScan2MacKeyCode(SDL_Scancode i)
 }
 #endif /* SDL_MAJOR_VERSION */
 
-#if 1 == SDL_MAJOR_VERSION
-LOCALPROC DoKeyCode(SDL_keysym *r, blnr down)
+LOCALVAR input_options Input;
+
+/* the speeds of the settings window, as SpeedValue */
+#define kNumSpeeds 7
+LOCALVAR const ui3b SpeedValues[kNumSpeeds] = {
+	0, 1, 2, 3, 4, 5, (ui3b) -1
+};
+/* where the speed limit toggle goes back to */
+LOCALVAR int LimitedSpeed = 1;
+
+LOCALFUNC int CurrentSpeed(void)
 {
-	ui3r v = SDLKey2MacKeyCode(r->sym);
+	return ((ui3b) -1 == SpeedValue) ? kNumSpeeds - 1 : SpeedValue;
+}
+
+LOCALPROC SetSpeed(int speed)
+{
+	SpeedValue = SpeedValues[speed];
+	Video_SetSpeedName(Settings_SpeedName(speed));
+}
+
+LOCALPROC ToggleSpeedLimit(void)
+{
+	if (kNumSpeeds - 1 == CurrentSpeed()) {
+		SetSpeed(LimitedSpeed);
+	} else {
+		LimitedSpeed = CurrentSpeed();
+		SetSpeed(kNumSpeeds - 1);
+	}
+}
+
+LOCALPROC StepSpeed(int step)
+{
+	int speed = CurrentSpeed() + step;
+
+	if ((speed >= 0) && (speed < kNumSpeeds)) {
+		SetSpeed(speed);
+		if (speed < kNumSpeeds - 1) {
+			LimitedSpeed = speed;
+		}
+	}
+}
+
+/* true if the key is one of the emulator's own */
+LOCALFUNC blnr DoHotKey(const SDL_KeyboardEvent *r)
+{
+	blnr ctrl = (0 != (r->mod & SDL_KMOD_CTRL));
+
+	if ((! ctrl)) {
+		return falseblnr;
+	}
+	switch (r->key) {
+		case SDLK_F9:
+			Video_Screenshot();
+			break;
+		case SDLK_F10:
+			StepSpeed(-1);
+			break;
+		case SDLK_F11:
+			StepSpeed(1);
+			break;
+		case SDLK_F12:
+			ToggleSpeedLimit();
+			break;
+		case SDLK_RETURN:
+#if VarFullScreen
+			WantFullScreen = ! WantFullScreen;
+#endif
+			break;
+		default:
+			return falseblnr;
+	}
+	return trueblnr;
+}
+
+/* keycode files use the keyboard's own codes, which differ for these */
+LOCALFUNC ui3r RawToMacKeyCode(int code)
+{
+	switch (code) {
+		case 0x36: return MKC_Control;
+		case 0x3B: return MKC_Left;
+		case 0x3C: return MKC_Right;
+		case 0x3D: return MKC_Down;
+		case 0x3E: return MKC_Up;
+		default: return code;
+	}
+}
+
+LOCALPROC DoKeyCode(const SDL_KeyboardEvent *r, blnr down)
+{
+	/* keys used as hotkeys, so their release is not sent either */
+	static blnr swallowed[SDL_SCANCODE_COUNT];
+	ui3r v;
+
+	if (down) {
+		if (r->repeat) {
+			return;
+		}
+		if (DoHotKey(r)) {
+			swallowed[r->scancode] = trueblnr;
+			return;
+		}
+	} else if (swallowed[r->scancode]) {
+		swallowed[r->scancode] = falseblnr;
+		return;
+	}
+
+	v = SDLScan2MacKeyCode(r->scancode);
+	if (Input.keycodes[r->scancode] >= 0) {
+		v = RawToMacKeyCode(Input.keycodes[r->scancode]);
+	}
+	if (Input.swap_opt_cmd) {
+		/* left and right share their Mac codes */
+		if (MKC_formac_Command == v) {
+			v = MKC_formac_Option;
+		} else if (MKC_formac_Option == v) {
+			v = MKC_formac_Command;
+		}
+	}
 	if (MKC_None != v) {
 		Keyboard_UpdateKeyMap2(v, down);
 	}
 }
-#elif SDL_MAJOR_VERSION >= 2
-LOCALPROC DoKeyCode(
-	#if SDL_MAJOR_VERSION >= 3
-	SDL_KeyboardEvent
-	#else
-	SDL_Keysym
-	#endif
-	*r, blnr down)
+
+LOCALPROC TapKey(ui3r key)
 {
-	ui3r v = SDLScan2MacKeyCode(r->scancode);
-	if (MKC_None != v) {
-		Keyboard_UpdateKeyMap2(v, down);
+	Keyboard_UpdateKeyMap2(key, trueblnr);
+	Keyboard_UpdateKeyMap2(key, falseblnr);
+}
+
+LOCALPROC DoMouseWheel(float x, float y)
+{
+	if (x < 0) {
+		TapKey(MKC_Left);
+	} else if (x > 0) {
+		TapKey(MKC_Right);
+	}
+	if (0 != y) {
+		/* a negative number of lines reverses the wheel */
+		blnr down = (y < 0) != (Input.wheel_lines < 0);
+
+		if (0 == Input.wheel_mode) {
+			TapKey(down ? MKC_formac_PageDown : MKC_formac_PageUp);
+		} else {
+			int i;
+
+			for (i = abs(Input.wheel_lines); i > 0; --i) {
+				TapKey(down ? MKC_Down : MKC_Up);
+			}
+		}
 	}
 }
-#endif /* SDL_MAJOR_VERSION */
 
 LOCALPROC DisableKeyRepeat(void)
 {
@@ -2988,6 +3117,22 @@ LOCALVAR blnr CaughtMouse = falseblnr;
 #endif
 
 #if 0 != SDL_MAJOR_VERSION
+LOCALVAR SDL_MouseButtonFlags SwallowedButtons = 0;
+
+LOCALPROC GrabTheMachine(void)
+{
+	Video_SetCaptured(true);
+	HaveMouseMotion = trueblnr;
+}
+
+LOCALPROC UngrabMachine(void)
+{
+	if (HaveMouseMotion) {
+		Video_SetCaptured(false);
+		HaveMouseMotion = falseblnr;
+	}
+}
+
 LOCALPROC HandleTheEvent(SDL_Event *event)
 {
 	/* while grabbed, mouse movement is used as is */
@@ -3089,12 +3234,37 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			SDL_MOUSEBUTTONDOWN
 			#endif
 			:
-			/* any mouse button, we don't care which */
-			if (! HaveMouseMotion) {
-				MousePositionNotify(
-					(int)event->button.x, (int)event->button.y);
+			{
+				int button = event->button.button;
+
+				/* the clicks that capture and release are ours */
+				if ((SDL_BUTTON_LEFT == button) && ! HaveMouseMotion
+					&& ! Input.never_grab)
+				{
+					GrabTheMachine();
+					SwallowedButtons |= SDL_BUTTON_MASK(button);
+					break;
+				}
+				if ((SDL_BUTTON_MIDDLE == button) && HaveMouseMotion) {
+					UngrabMachine();
+					SwallowedButtons |= SDL_BUTTON_MASK(button);
+					break;
+				}
+				if ((SDL_BUTTON_LEFT != button)
+					&& (SDL_BUTTON_RIGHT != button))
+				{
+					break;
+				}
+				if (! HaveMouseMotion) {
+					MousePositionNotify(
+						(int)event->button.x, (int)event->button.y);
+				}
+				if (SDL_BUTTON_RIGHT == button) {
+					/* Control-click */
+					Keyboard_UpdateKeyMap2(MKC_Control, trueblnr);
+				}
+				MyMouseButtonSet(trueblnr);
 			}
-			MyMouseButtonSet(trueblnr);
 			break;
 		case
 			#if SDL_MAJOR_VERSION >= 3
@@ -3103,11 +3273,27 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			SDL_MOUSEBUTTONUP
 			#endif
 			:
-			if (! HaveMouseMotion) {
-				MousePositionNotify(
-					(int)event->button.x, (int)event->button.y);
+			{
+				int button = event->button.button;
+
+				if (0 != (SwallowedButtons & SDL_BUTTON_MASK(button))) {
+					SwallowedButtons &= ~ SDL_BUTTON_MASK(button);
+					break;
+				}
+				if ((SDL_BUTTON_LEFT != button)
+					&& (SDL_BUTTON_RIGHT != button))
+				{
+					break;
+				}
+				if (! HaveMouseMotion) {
+					MousePositionNotify(
+						(int)event->button.x, (int)event->button.y);
+				}
+				MyMouseButtonSet(falseblnr);
+				if (SDL_BUTTON_RIGHT == button) {
+					Keyboard_UpdateKeyMap2(MKC_Control, falseblnr);
+				}
 			}
-			MyMouseButtonSet(falseblnr);
 			break;
 		case
 			#if SDL_MAJOR_VERSION >= 3
@@ -3143,20 +3329,7 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			SDL_MOUSEWHEEL
 			#endif
 			:
-			if (event->wheel.x < 0) {
-				Keyboard_UpdateKeyMap2(MKC_Left, trueblnr);
-				Keyboard_UpdateKeyMap2(MKC_Left, falseblnr);
-			} else if (event->wheel.x > 0) {
-				Keyboard_UpdateKeyMap2(MKC_Right, trueblnr);
-				Keyboard_UpdateKeyMap2(MKC_Right, falseblnr);
-			}
-			if (event->wheel.y < 0) {
-				Keyboard_UpdateKeyMap2(MKC_Down, trueblnr);
-				Keyboard_UpdateKeyMap2(MKC_Down, falseblnr);
-			} else if(event->wheel.y > 0) {
-				Keyboard_UpdateKeyMap2(MKC_Up, trueblnr);
-				Keyboard_UpdateKeyMap2(MKC_Up, falseblnr);
-			}
+			DoMouseWheel(event->wheel.x, event->wheel.y);
 			break;
 		case
 			#if SDL_MAJOR_VERSION >= 3
@@ -3255,24 +3428,6 @@ LOCALFUNC blnr Screen_Init(void)
 	return v;
 }
 
-#if MayFullScreen
-LOCALVAR blnr GrabMachine = falseblnr;
-
-LOCALPROC GrabTheMachine(void)
-{
-	Video_Grab(true);
-	HaveMouseMotion = trueblnr;
-}
-
-LOCALPROC UngrabMachine(void)
-{
-	if (HaveMouseMotion) {
-		Video_Grab(false);
-		HaveMouseMotion = falseblnr;
-	}
-}
-#endif
-
 LOCALFUNC blnr CreateMainWindow(void)
 {
 	video_options options;
@@ -3299,13 +3454,6 @@ LOCALPROC CloseMainWindow(void)
 {
 	Video_Close();
 }
-
-#if VarFullScreen
-LOCALPROC ToggleWantFullScreen(void)
-{
-	WantFullScreen = ! WantFullScreen;
-}
-#endif
 
 
 /* --- SavedTasks --- */
@@ -3352,8 +3500,13 @@ LOCALPROC CheckForSavedTasks(void)
 	if (RequestMacOff) {
 		RequestMacOff = falseblnr;
 		if (AnyDiskInserted()) {
-			MacMsgOverride(kStrQuitWarningTitle,
-				kStrQuitWarningMessage);
+			UngrabMachine();
+			if (Video_ConfirmQuit()) {
+				ForceMacOff = trueblnr;
+			}
+			/* releases were lost while the box was up */
+			DisconnectKeyCodes3();
+			StartUpTimeAdjust();
 		} else {
 			ForceMacOff = trueblnr;
 		}
@@ -3397,18 +3550,9 @@ LOCALPROC CheckForSavedTasks(void)
 #endif
 
 #if MayFullScreen
-	if (GrabMachine != (
-#if VarFullScreen
-		UseFullScreen &&
-#endif
-		! (gTrueBackgroundFlag || CurSpeedStopped)))
-	{
-		GrabMachine = ! GrabMachine;
-		if (GrabMachine) {
-			GrabTheMachine();
-		} else {
-			UngrabMachine();
-		}
+	/* captured by a click; let go when the window is left or paused */
+	if (gTrueBackgroundFlag || CurSpeedStopped) {
+		UngrabMachine();
 	}
 #endif
 
@@ -3776,9 +3920,13 @@ LOCALPROC UnInitOSGLU(void)
 
 LOCALPROC ApplySettings(void)
 {
-	static const ui3b speeds[] = { 0, 1, 2, 3, 4, 5, (ui3b) -1 };
-
-	SpeedValue = speeds[Settings_Speed()];
+	Settings_Input(&Input);
+	LimitedSpeed = Settings_Speed();
+	if (kNumSpeeds - 1 == LimitedSpeed) {
+		LimitedSpeed = 1; /* Mac II, for the toggle */
+	}
+	SetSpeed(Settings_Speed());
+	WantNotAutoSlow = Settings_AutoSlow() ? falseblnr : trueblnr;
 	WantFullScreen = Settings_FullScreen() ? trueblnr : falseblnr;
 }
 

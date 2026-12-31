@@ -262,6 +262,7 @@ LOCALPROC DrawCellsOneLineStr(char *s)
 	DrawCellsEndLine();
 }
 
+#if UseControlKeys
 LOCALPROC DrawCellsKeyCommand(char *k, char *s)
 {
 	DrawCellsBeginLine();
@@ -271,6 +272,7 @@ LOCALPROC DrawCellsKeyCommand(char *k, char *s)
 	DrawCellsFromStr(s);
 	DrawCellsEndLine();
 }
+#endif
 
 typedef void (*SpclModeBody) (void);
 
@@ -1300,7 +1302,8 @@ LOCALPROC Keyboard_UpdateKeyMap2(ui3r key, blnr down)
 
 LOCALPROC DisconnectKeyCodes2(void)
 {
-	DisconnectKeyCodes1(kKeepMaskControl | kKeepMaskCapsLock);
+	/* Control is the Mac's own key now, so release it too */
+	DisconnectKeyCodes1(kKeepMaskCapsLock);
 #if UseControlKeys
 	Keyboard_UpdateControlKey(falseblnr);
 #endif

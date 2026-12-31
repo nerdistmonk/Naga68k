@@ -16,7 +16,7 @@
 #define RomStartCheckSum 1
 #define SaveDialogEnable 1
 #define EnableAltKeysMode 0
-#define MKC_formac_Control MKC_CM
+#define MKC_formac_Control MKC_Control
 #define MKC_formac_Command MKC_Command
 #define MKC_formac_Option MKC_Option
 #define MKC_formac_Shift MKC_Shift
@@ -37,7 +37,7 @@
 #define MKC_formac_F3 MKC_F3
 #define MKC_formac_F4 MKC_F4
 #define MKC_formac_F5 MKC_F5
-#define MKC_formac_RControl MKC_CM
+#define MKC_formac_RControl MKC_Control
 #define MKC_formac_RCommand MKC_Command
 #define MKC_formac_ROption MKC_Option
 #define MKC_formac_RShift MKC_Shift
@@ -53,7 +53,7 @@
 #define WantEnblCtrlInt 1
 #define WantEnblCtrlRst 1
 #define WantEnblCtrlKtg 1
-#define UseControlKeys 1
+#define UseControlKeys 0
 #define UseActvCode 0
 #define EnableDemoMsg 0
 

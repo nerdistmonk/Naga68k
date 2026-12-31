@@ -96,7 +96,7 @@ LOCALPROC UnInitPbufs(void)
 #define PbufHaveLock 1
 #endif
 
-#if IncludePbufs
+#if IncludePbufs && UseControlKeys
 LOCALFUNC ui3p PbufLock(tPbuf i)
 {
 	return (ui3p)PbufDat[i];

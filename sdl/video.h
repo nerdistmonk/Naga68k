@@ -37,7 +37,11 @@ void Video_Present(void);
 
 void Video_SetFullscreen(bool on);
 /* captures the mouse, which then reports movement rather than position */
-void Video_Grab(bool on);
+void Video_SetCaptured(bool on);
+void Video_SetSpeedName(const char *name);	/* shown in the title */
+void Video_Screenshot(void);
+/* asks whether to quit although the Mac is still running */
+bool Video_ConfirmQuit(void);
 void Video_Raise(void);
 SDL_Window *Video_Window(void);		/* for message boxes; may be NULL */
 

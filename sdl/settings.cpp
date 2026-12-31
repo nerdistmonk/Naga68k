@@ -47,6 +47,42 @@ static int renderer_choice = 0;
 static bool sound = true;
 static bool show_at_start = true;
 
+static bool use_keycodes = false;
+static std::string keycode_file;
+static short keycodes[SDL_SCANCODE_COUNT];
+static bool swap_opt_cmd = false;
+static bool never_grab = false;
+static int wheel_mode = 1;
+static int wheel_lines = 3;
+static bool auto_slow = true;
+
+/*
+ *  A keycode file has one "<SDL scancode> <Mac keycode>" pair per line, as for
+ *  basilisk68k. Returns false if it cannot be read.
+ */
+static bool load_keycodes(void)
+{
+	for (short &code : keycodes)
+		code = -1;
+	if (!use_keycodes || keycode_file.empty())
+		return true;
+	FILE *f = fopen(keycode_file.c_str(), "r");
+	if (!f)
+		return false;
+	char line[256];
+	while (fgets(line, sizeof line, f)) {
+		int scancode, code;
+		if (sscanf(line, "%d %d", &scancode, &code) == 2
+			&& scancode >= 0 && scancode < SDL_SCANCODE_COUNT
+			&& code >= 0 && code < 128)
+		{
+			keycodes[scancode] = (short)code;
+		}
+	}
+	fclose(f);
+	return true;
+}
+
 static int selected_volume = -1;
 static bool start_requested = false;
 static bool quit_requested = false;
@@ -97,6 +133,20 @@ static void load_settings(void)
 					renderer_choice = i;
 		} else if (!strcmp(line, "sound")) {
 			sound = atoi(value) != 0;
+		} else if (!strcmp(line, "keycodes")) {
+			use_keycodes = atoi(value) != 0;
+		} else if (!strcmp(line, "keycodefile")) {
+			keycode_file = value;
+		} else if (!strcmp(line, "swapoptcmd")) {
+			swap_opt_cmd = atoi(value) != 0;
+		} else if (!strcmp(line, "nevergrab")) {
+			never_grab = atoi(value) != 0;
+		} else if (!strcmp(line, "wheelmode")) {
+			wheel_mode = atoi(value) != 0;
+		} else if (!strcmp(line, "wheellines")) {
+			wheel_lines = std::max(-99, std::min(99, atoi(value)));
+		} else if (!strcmp(line, "autoslow")) {
+			auto_slow = atoi(value) != 0;
 		} else if (!strcmp(line, "showsettings")) {
 			show_at_start = atoi(value) != 0;
 		} else if (!strcmp(line, "disk") && value[0] && value[1] && value[2] && value[3]) {
@@ -127,6 +177,12 @@ static bool save_settings(void)
 	fprintf(f, "scale %g\nintegerscaling %d\nnearest %d\nvsync %d\nrenderer %s\n",
 		(double)scale_factor, integer_scaling, nearest, vsync,
 		renderer_names[renderer_choice]);
+	fprintf(f, "keycodes %d\nswapoptcmd %d\nnevergrab %d\n"
+		"wheelmode %d\nwheellines %d\nautoslow %d\n",
+		use_keycodes, swap_opt_cmd, never_grab, wheel_mode, wheel_lines,
+		auto_slow);
+	if (!keycode_file.empty())
+		fprintf(f, "keycodefile %s\n", keycode_file.c_str());
 	for (const volume_t &v : volumes)
 		fprintf(f, "disk %d%d %s\n", v.on, v.boot, v.path.c_str());
 	bool ok = !ferror(f);
@@ -315,6 +371,72 @@ static void draw_video_pane(void)
 	ImGui::Checkbox("Enable sound output", &sound);
 }
 
+static void draw_input_pane(void)
+{
+	float scale = ImGui::GetFontSize() / 15.0f;
+
+	ImGui::SeparatorText("Keyboard");
+	ImGui::Checkbox("Use keycode file:", &use_keycodes);
+	ImGui::BeginDisabled(!use_keycodes);
+	static char buf[4096];
+	snprintf(buf, sizeof buf, "%s", keycode_file.c_str());
+	ImGui::SetNextItemWidth(380 * scale);
+	if (ImGui::InputText("##keycodefile", buf, sizeof buf))
+		keycode_file = buf;
+	ImGui::SameLine();
+	if (ImGui::Button("Browse...##keycodefile")) {
+		imgui_browse_open(IMGUI_BROWSE_OPEN_FILE, "Keycode file",
+			keycode_file.c_str(), "Select",
+			[](const std::string &p) { keycode_file = p; });
+	}
+	if (use_keycodes && !keycode_file.empty()
+		&& access(keycode_file.c_str(), R_OK) != 0)
+	{
+		ImGui::TextUnformatted("This file cannot be read.");
+	}
+	ImGui::EndDisabled();
+
+	ImGui::Checkbox("Swap Mac OS modifier keys", &swap_opt_cmd);
+	ImGui::Text("%s  ->  Option", swap_opt_cmd ? "Super" : "Alt");
+	ImGui::Text("%s  ->  Command", swap_opt_cmd ? "Alt" : "Super");
+
+	ImGui::SeparatorText("Mouse");
+	ImGui::Checkbox("Never grab the mouse", &never_grab);
+	ImGui::TextUnformatted("Mouse wheel:");
+	ImGui::SameLine();
+	if (ImGui::RadioButton("Scrolls page", wheel_mode == 0))
+		wheel_mode = 0;
+	ImGui::SameLine();
+	if (ImGui::RadioButton("Moves cursor:", wheel_mode != 0))
+		wheel_mode = 1;
+	ImGui::SameLine();
+	ImGui::BeginDisabled(wheel_mode == 0);
+	ImGui::SetNextItemWidth(90 * scale);
+	if (ImGui::InputInt("lines", &wheel_lines))
+		wheel_lines = std::max(-99, std::min(99, wheel_lines));
+	ImGui::EndDisabled();
+}
+
+static void draw_shortcuts(void)
+{
+	imgui_modal_open("Keyboard Shortcuts", []() {
+		ImGui::SeparatorText("Settings");
+		ImGui::TextUnformatted("Ctrl+S        Start");
+		ImGui::TextUnformatted("Ctrl+Q        Quit");
+		ImGui::SeparatorText("Emulator");
+		ImGui::TextUnformatted("Ctrl+Return   Toggle full screen");
+		ImGui::TextUnformatted("Ctrl+F9       Screenshot (~/naga68k-screenshots)");
+		ImGui::TextUnformatted("Ctrl+F10      Next slower speed");
+		ImGui::TextUnformatted("Ctrl+F11      Next faster speed");
+		ImGui::TextUnformatted("Ctrl+F12      Speed limit off/on");
+		ImGui::TextUnformatted("Left click    Grab mouse");
+		ImGui::TextUnformatted("Middle click  Release mouse");
+		ImGui::TextUnformatted("Right click   Control-click");
+		ImGui::Spacing();
+		return ImGui::Button("Close", ImVec2(120, 0));
+	});
+}
+
 static void draw_system_pane(void)
 {
 	float scale = ImGui::GetFontSize() / 15.0f;
@@ -326,6 +448,10 @@ static void draw_system_pane(void)
 
 	ImGui::SetNextItemWidth(260 * scale);
 	ImGui::Combo("Speed limit", &speed, speed_names, NUM_SPEEDS);
+	ImGui::TextDisabled(
+		"Ctrl+F10 Slower Preset, Ctrl+F11 Faster Preset, "
+		"Ctrl+F12 Governor Toggle");
+	ImGui::Checkbox("Slow down while the Mac is idle", &auto_slow);
 
 	static char buf[4096];
 	snprintf(buf, sizeof buf, "%s", rom.c_str());
@@ -370,6 +496,8 @@ static bool draw_frame(void *)
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu("Help")) {
+			if (ImGui::MenuItem("Keyboard Shortcuts"))
+				draw_shortcuts();
 			if (ImGui::MenuItem("About Naga68k"))
 				imgui_message_box("About Naga68k",
 					"A 24-bit Macintosh II emulator for Linux, "
@@ -393,6 +521,10 @@ static bool draw_frame(void *)
 		}
 		if (ImGui::BeginTabItem("Audio/Video")) {
 			draw_video_pane();
+			ImGui::EndTabItem();
+		}
+		if (ImGui::BeginTabItem("Input")) {
+			draw_input_pane();
 			ImGui::EndTabItem();
 		}
 		if (ImGui::BeginTabItem("System")) {
@@ -466,6 +598,9 @@ int Settings_Run(int *argc, char **argv)
 	if (force_speed >= 0)
 		speed = force_speed;
 
+	if (!load_keycodes())
+		fprintf(stderr, "Cannot read the keycode file %s\n", keycode_file.c_str());
+
 	/* the boot disk goes in first */
 	boot_order.clear();
 	for (int boot = 1; boot >= 0; boot--)
@@ -494,6 +629,25 @@ const char *Settings_Disk(int i)
 int Settings_Speed(void)
 {
 	return speed;
+}
+
+const char *Settings_SpeedName(int i)
+{
+	return speed_names[i];
+}
+
+int Settings_AutoSlow(void)
+{
+	return auto_slow;
+}
+
+void Settings_Input(input_options *options)
+{
+	options->swap_opt_cmd = swap_opt_cmd;
+	options->never_grab = never_grab;
+	options->wheel_mode = wheel_mode;
+	options->wheel_lines = wheel_lines;
+	options->keycodes = keycodes;
 }
 
 void Settings_Video(video_options *options)

@@ -58,8 +58,10 @@ Build order:
 1. Window and settings window. **Both done** (2026-12-31): the settings window
    has disks, ROM, speed, full screen, scale factor, integer scaling, nearest,
    renderer, VSync, sound output, show at startup. The Mac's window is
-   resizable. Still to do: the Input tab, Control to the Mac (full screen is
-   still Control+F until then), speed hotkey.
+   resizable. The Input tab, click-to-capture and hotkeys are in too: Control
+   goes to the Mac, Ctrl+Return full screen, Ctrl+F9 screenshot, Ctrl+F10
+   slower, Ctrl+F11 faster, Ctrl+F12 speed limit off/on. **Hotkeys, mouse
+   capture, wheel and screenshots are not yet tested.** Gamepad is in step 5.
    There is no "clear PRAM" menu item: the PRAM is not saved between runs.
 2. Screen resolutions, and 4 and 16 colours (the video ROM, `src/VIDEMDEV.c`,
    declares only 1-bit and the built-in depth).
@@ -102,7 +104,8 @@ throws sent bytes away and has no transmit interrupt.
 - Speed limit: Macintosh 128K, Macintosh II (default), Macintosh IIci,
   Macintosh Llama (4x), Macintosh Cheetah (8x), Macintosh Lightning (16x),
   Unlimited.
-- Speed hotkey: toggles between the chosen speed and unlimited.
+- Speed hotkeys, fixed (no setting): Ctrl+F10, F11, F12 as above.
+- "Slow down while the Mac is idle" switch.
 - ROM file; show the settings window at startup.
 - Dropped: ignore illegal memory accesses (Naga emulates all memory), don't use
   CPU when idle (check that Naga rests between frames).
@@ -111,7 +114,7 @@ throws sent bytes away and has no transmit interrupt.
 
 ## Speed
 
-The speed keys (Ctrl+S): 1 Mac 128K, 2 Mac II, 3 IIci, 4 to 6 are 4x, 8x and
+The speeds: 1 Mac 128K, 2 Mac II, 3 IIci, 4 to 6 are 4x, 8x and
 16x, 7 all out. 1 to 3 change what an instruction costs (`PacedCycleCost`,
 `src/PROGMAIN.c`). MacBench 2.0 (bombs with divide by zero at 16x):
 

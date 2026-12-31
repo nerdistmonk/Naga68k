@@ -9,6 +9,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
@@ -16,6 +17,19 @@ static SDL_Texture *texture = NULL;
 static uint32_t *pixels = NULL;
 static int mac_width;
 static int mac_height;
+static bool captured = false;
+static const char *speed_name = "";
+static const char *base_title = "Naga68k";
+
+static void set_title(void)
+{
+	char title[256];
+
+	snprintf(title, sizeof title, "%s%s%s%s", base_title,
+		*speed_name ? " - " : "", speed_name,
+		captured ? " (middle click releases the mouse)" : "");
+	SDL_SetWindowTitle(window, title);
+}
 
 bool Video_Open(const char *title, int width, int height,
 	const video_options *options)
@@ -25,6 +39,7 @@ bool Video_Open(const char *title, int width, int height,
 
 	mac_width = width;
 	mac_height = height;
+	base_title = title;
 
 	if (options->fullscreen) {
 		flags |= SDL_WINDOW_FULLSCREEN;
@@ -80,6 +95,7 @@ bool Video_Open(const char *title, int width, int height,
 		SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 	}
 
+	set_title();
 	Video_Present();
 	return true;
 }
@@ -156,10 +172,79 @@ void Video_SetFullscreen(bool on)
 	SDL_SetWindowFullscreen(window, on);
 }
 
-void Video_Grab(bool on)
+/*
+ *  Saves the picture, at the Mac's resolution, in ~/naga68k-screenshots.
+ */
+void Video_Screenshot(void)
 {
+	static int count = 0;
+	const char *home = getenv("HOME");
+	char dir[4096];
+	char path[4200];
+	char stamp[32];
+	time_t now = time(NULL);
+	struct tm when;
+	SDL_Surface *picture;
+
+	if ((NULL == pixels) || (NULL == home)) {
+		return;
+	}
+	snprintf(dir, sizeof dir, "%s/naga68k-screenshots", home);
+	if (! SDL_CreateDirectory(dir)) {
+		fprintf(stderr, "Cannot make %s: %s\n", dir, SDL_GetError());
+		return;
+	}
+	if ((NULL == localtime_r(&now, &when))
+		|| (0 == strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &when)))
+	{
+		return;
+	}
+	/* never overwrite an earlier one */
+	do {
+		snprintf(path, sizeof path, "%s/naga68k-%s-%d.png", dir, stamp,
+			++count);
+	} while (SDL_GetPathInfo(path, NULL));
+
+	picture = SDL_CreateSurfaceFrom(mac_width, mac_height,
+		SDL_PIXELFORMAT_ARGB8888, pixels, mac_width * (int)sizeof *pixels);
+	if ((NULL == picture) || ! SDL_SavePNG(picture, path)) {
+		fprintf(stderr, "Cannot save %s: %s\n", path, SDL_GetError());
+	} else {
+		printf("Saved %s\n", path);
+	}
+	SDL_DestroySurface(picture);
+}
+
+void Video_SetCaptured(bool on)
+{
+	captured = on;
 	SDL_SetWindowRelativeMouseMode(window, on);
 	SDL_SetWindowMouseGrab(window, on);
+	set_title();
+}
+void Video_SetSpeedName(const char *name)
+{
+	speed_name = name;
+	set_title();
+}
+
+bool Video_ConfirmQuit(void)
+{
+	static const SDL_MessageBoxButtonData buttons[] = {
+		{ SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT
+			| SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Keep running" },
+		{ 0, 1, "Quit anyway" }
+	};
+	SDL_MessageBoxData box = {
+		SDL_MESSAGEBOX_WARNING, window,
+		"Please shut down the Mac first",
+		"Use Shut Down in the Mac's Special menu. Quitting now can damage "
+		"the disk images.",
+		2, buttons, NULL
+	};
+	int choice = 0;
+
+	return SDL_ShowMessageBox(&box, &choice) && (1 == choice);
 }
 
 SDL_Window *Video_Window(void)
