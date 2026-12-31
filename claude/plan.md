@@ -2,7 +2,8 @@
 
 A 24-bit Macintosh II emulator for Linux, cut down from Mini vMac. It is its
 own project, separate from basilisk68k. Read `claude/CLAUDE.md` first.
-Finished work is in `claude/completed.md`; this file holds only what is current.
+Finished work is in `claude/completed.md`, and things deliberately left out in
+`claude/unimplemented.md`; this file holds only what is current.
 
 Scope: what classic Mac software uses. Nothing that only Amiga software needs.
 
@@ -48,8 +49,7 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 4. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
    A normal build shows 23: `OSGLUSDL.c` 12, `MINEM68K.c` 8, `M68KITAB.c` 2,
    `SONYEMDV.c` 1.
-5. **M bit (master stack):** not emulated; fails the CPU tests.
-6. **T0 trace:** not emulated; fails the CPU tests.
+5. **T0 trace:** not emulated; fails the CPU tests.
 
 ## Speed calibration (in progress, 2026-12-31)
 
@@ -74,15 +74,6 @@ real Mac II Floating Point figure yet.
 be 68000 timings (`src/M68KITAB.c`, `WantCycByPriOp`). The speed keys only
 double (1x to 32x), so matching means changing the 1x rate. See basilisk68k
 `src/core/cpu_speed.h` for how it was done there.
-
-## Master stack alarm (check finished so far)
-
-Question: does Mac software ever set the M bit? Answer so far: no. A throwaway
-copy of the source printed each time `m68k_setSR` turned M on. It fired for
-`cputest3` (which sets it on purpose) and never for `cputest`, `fputest2`,
-`fputest4`, or System 7.5.3 with its desk accessories, MATLAB, Floating
-Fractals and MacBench 2.0 (over 10 million checks). The copy lives in `/tmp`
-and is not committed.
 
 ## Keep in mind
 
