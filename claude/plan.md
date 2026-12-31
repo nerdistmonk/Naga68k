@@ -23,8 +23,14 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 ## Next, in order
 
 1. **Real-world checks:**
-   - Through the Looking Glass: quitting bombs (ID 02 or 10), with Command+Q or
-     its own QUIT. Cause unknown. Not retested since the CPU fixes.
+   - Through the Looking Glass, quit: **parked** (2026-12-31). Use System 4.3:
+     its own QUIT and Command+Q both return to the desktop. On System 4.1, QUIT
+     bombed (ID 10) once and hung once. Traced: CalcMenuSize on menu 1 (the
+     Apple menu) calls a menuProc handle (0x20c4) whose master pointer is then
+     the ROM's Sony disk routine (0x831b20). Why the handle is stale is not
+     known, nor whether a real Mac II does it. MAME's Mac II could tell.
+     System 2.1 and 3.3 do not start on a Mac II (bomb ID 02); the game disk's
+     own 1984 system was not tried.
    - Through the Looking Glass: no sound in about 90 seconds of play, though a
      capture was not confirmed. Not known whether the emulator is at fault.
    - Through the Looking Glass: scrambled screen in 256 colours; it runs with
