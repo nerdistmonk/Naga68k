@@ -64,8 +64,10 @@ The speed keys (Ctrl+S): 1 Mac 128K, 2 Mac II, 3 IIci, 4 to 6 are 4x, 8x and
 
 The real figures are the results MacBench ships. Floating Point is about twice
 too fast, because every FPU opcode has the same cost (`DeCodeF`,
-`src/M68KITAB.c`). A surcharge on FPU arithmetic is being tried, not committed:
-one IIci run with it bombed with "illegal instruction", cause not yet known.
+`src/M68KITAB.c`). Decided to leave it that way: basilisk68k does not slow the
+FPU separately either (its governor only limits instructions per second), and the
+FPU is too complicated to slow down arbitrarily. The surcharge that was tried is
+dropped.
 
 ## Keep in mind
 
