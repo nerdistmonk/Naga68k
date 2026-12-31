@@ -24,9 +24,14 @@ Scope: what classic Mac software uses. Nothing that only Amiga software needs.
    - Through the Looking Glass: scrambled screen in 256 colours; it runs with
      Monitors set to 2 colours (System 4.1). Not known whether a real Mac does
      the same.
-   - Speed: it starts at 16x (`WantInitSpeedValue` 4, `src/cfg/CNFUDOSG.h`),
-     far too fast for games. Ctrl+S then Z gives 1x. Changing the default is
-     not yet decided.
+   - Speed (see Speed calibration): 1x is too slow, and the 16x default
+     (`WantInitSpeedValue` 4, `src/cfg/CNFUDOSG.h`) is far too fast for games.
+     Hold Ctrl, press S then Z for 1x. New rate and default not yet decided.
+   - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
+     (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
+     unpacks both. Not investigated: could be the emulator.
+   - Fortran (Absoft MacFortran 2.4, a Disk Copy image): not yet tried. Check
+     that a compiled program gives known answers.
 2. **basilisk68k's GUI, with all settings changeable:** window, input, sound and
    settings window in `sdl/`, adapted from basilisk68k. Mac model, RAM size,
    screen size and depth change without recompiling (fixed at build time now).
@@ -42,6 +47,37 @@ Scope: what classic Mac software uses. Nothing that only Amiga software needs.
    `SONYEMDV.c` 1.
 5. **M bit (master stack):** not emulated; fails the CPU tests.
 6. **T0 trace:** not emulated; fails the CPU tests.
+
+## Speed calibration (in progress, 2026-12-31)
+
+Measured with MacBench 2.0 (its Processor test takes about 20 minutes at 1x;
+press OK on the "may take a while" box). It bombs with divide by zero at 16x.
+
+| | Processor score |
+|---|---|
+| Naga68k at 1x | 0.78 |
+| Target: real Mac II | about 1.1 (estimate) |
+| Real IIci, 68030 25 MHz | 2.05 |
+| basilisk68k's 68030 16 MHz target (IIci scaled) | 1.31 |
+| Quadra 630 (MacBench's baseline) | 10.00 |
+
+MacBench ships no Mac II result. The target assumes a IIci is 75% to 100%
+faster than a Mac II (from the user, via Gemini; not verified). Floating Point
+score: not yet recorded.
+
+1x is clocked at 15.67 MHz (`kMyClockMult` 2), but instruction costs appear to
+be 68000 timings (`src/M68KITAB.c`, `WantCycByPriOp`). The speed keys only
+double (1x to 32x), so matching means changing the 1x rate. See basilisk68k
+`src/core/cpu_speed.h` for how it was done there.
+
+## Master stack alarm (check finished so far)
+
+Question: does Mac software ever set the M bit? Answer so far: no. A throwaway
+copy of the source printed each time `m68k_setSR` turned M on. It fired for
+`cputest3` (which sets it on purpose) and never for `cputest`, `fputest2`,
+`fputest4`, or System 7.5.3 with its desk accessories, MATLAB, Floating
+Fractals and MacBench 2.0 (over 10 million checks). The copy lives in `/tmp`
+and is not committed.
 
 ## Keep in mind
 
@@ -72,8 +108,12 @@ What still differs (none judged worth fixing for Mac software):
 - Address errors (only a crashing program sees these): frame contents, the PC
   after `DBcc`/`JMP`, and `BSR`/`JSR` to an odd address still push the return
   address.
-- Rare, not investigated: `MOVES`, `MOVEC`, `MULL.L` with reserved bits set,
-  three `RTE` stack cases, and one coprocessor opcode in user mode.
+- Three `RTE` stack cases: the missing master stack. `MULL.L` with reserved
+  bits set: officially undefined. `MOVEC`: a fault in the test tool.
+- Two real, rare faults, not fixed (the user has not said whether to):
+  `MOVES` stores the wrong value when a register writes itself through its own
+  address, and a coprocessor opcode from user mode raises the wrong exception
+  (FS-UAE expects privilege violation).
 
 Interrupt, FPU and odd-vector test sets are not set up. An FPU comparison was
 judged low priority.
@@ -94,6 +134,12 @@ Nothing outside the repositories survives a session.
    and as needed the System 4.3 disks, Through the Looking Glass, *Inside
    Macintosh* Volume V and *Designing Cards and Drivers*. None of these go in
    the repository.
+7. For the real-program and speed tests, also: `sys7.7z` (7.5.3 boot disk),
+   `MacBench_2_0.sit`, `matlab_student_4_0_0.zip`,
+   `FloatingFractals.sea.hqx` and `Absoft_MacFortran_2.4.img.sit`. Make a
+   second disk with `hformat`, copy files on with `hcopy`, and attach it as
+   `disk2.dsk`. Unpack `.sit` files with `unar` and rebuild MacBinary II
+   headers before copying. MacBench 4.0 needs a 68040.
 
 ## Build and test
 

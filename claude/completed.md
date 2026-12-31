@@ -42,6 +42,13 @@ test program for it, before being fixed.
 - On the basic set, differences went from about 90,000 to 76,144 of 3,597,028.
   What is left is listed in `claude/plan.md`.
 
+## Real programs on System 7.5.3 (2026-12-31)
+
+- MATLAB 4.0 Student Edition installs and runs: sums match the host to every
+  digit shown, a matrix inverse is exact, and a 3D surface draws correctly.
+- Floating Fractals 5.1 draws the Mandelbrot set.
+- MacBench 2.0 runs at 1x; its built-in scores display correctly.
+
 ## Mac behaviour
 
 - The Mac gets the real local date and time, and System 4.3 boots (391af1c).
