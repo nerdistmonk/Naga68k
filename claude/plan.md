@@ -6,6 +6,9 @@ Finished work is in `claude/completed.md`; this file holds only what is current.
 
 Scope: what classic Mac software uses. Nothing that only Amiga software needs.
 
+Purpose: run old software that will not run on basilisk68k. New options (screen
+sizes and so on) must leave the stock Mac II behaviour as the default.
+
 ## Layout
 
 - `src/`: emulator. `src/cfg/` holds the frozen build settings (640x480, 256
@@ -63,7 +66,9 @@ press OK on the "may take a while" box). It bombs with divide by zero at 16x.
 
 MacBench ships no Mac II result. The target assumes a IIci is 75% to 100%
 faster than a Mac II (from the user, via Gemini; not verified). Floating Point
-score: not yet recorded.
+score at 1x: 2.40, very likely far too fast: every FPU opcode is charged the
+same flat cost (`DeCodeF`, `src/M68KITAB.c`), whereas a 68881's vary widely. No
+real Mac II Floating Point figure yet.
 
 1x is clocked at 15.67 MHz (`kMyClockMult` 2), but instruction costs appear to
 be 68000 timings (`src/M68KITAB.c`, `WantCycByPriOp`). The speed keys only
