@@ -7073,6 +7073,14 @@ LOCALIPROC DoCodeReset(void)
 		DoPrivilegeViolation();
 	} else {
 		local_customreset();
+		/*
+			RESET also brings back the ROM overlay, so a program
+			in RAM vanishes from under itself. Old games use it to
+			restart the Mac. The ROM's own RESET carries on.
+		*/
+		if ((m68k_getpc() & 0x00FFFFFF) < 0x00800000) {
+			WantMacReset = trueblnr;
+		}
 	}
 }
 
