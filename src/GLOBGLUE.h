@@ -240,6 +240,7 @@ enum {
 #define kcom_callcheck 0x5B17
 
 EXPORTVAR(ui5r, my_disk_icon_addr)
+EXPORTVAR(ui5r, my_hd_icon_addr)
 
 EXPORTPROC Memory_Reset(void);
 

@@ -86,6 +86,7 @@ IMPORTPROC put_vm_word(CPTR addr, ui4r w);
 IMPORTPROC put_vm_long(CPTR addr, ui5r l);
 
 GLOBALVAR ui5r my_disk_icon_addr;
+GLOBALVAR ui5r my_hd_icon_addr;
 
 GLOBALPROC customreset(void)
 {

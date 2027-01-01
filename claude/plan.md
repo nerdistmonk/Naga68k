@@ -33,9 +33,6 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
    - Disks, not yet tried: the **Floppy** tick box itself in the settings window
      (the saved setting works), a dropped image, a floppy with no startup files,
      Airborne! on either kind, and the ASan build.
-   - **To do: hard disk icon.** Hard disks still show a floppy icon. The Mac
-     gets a hard disk's picture from its driver, so we need to draw our own
-     (not Apple's).
    - The ASan build exited with code 1 when closed at the "?" disk after a
      System 6.0.8 Restart (old disk code); the log was lost. Cause unknown.
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks

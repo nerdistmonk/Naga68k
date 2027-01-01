@@ -69,6 +69,9 @@ sound" option is needed.
   them), a **Floppy** tick per disk, an ejected floppy goes back after five
   seconds, and disks stay in over a restart. Checked on 6.0.8: floppy to Trash
   came back, Eject left the hard disk usable, Restart and Shut Down worked.
+- Hard disks have their own icon, drawn for Naga: an open drive seen from above
+  (`my_hd_icon`, `src/ROMEMDEV.c`). Floppy-ticked disks look as before. Checked
+  on 6.0.8 and 7.5.3.
 - Through the Looking Glass: plays correctly; wrote nothing to the sound chip
   during several moves, so probably silent there. Garbled in colour, as
   expected of a 1984 program.

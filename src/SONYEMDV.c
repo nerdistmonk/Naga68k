@@ -1439,7 +1439,11 @@ LOCALFUNC tMacErr Sony_Control(CPTR p)
 					dbglog_writeReturn();
 #endif
 
-					if (get_vm_word(dvl + kQType) != 0) {
+					if (! vSonyIsFloppy(Drive_No)) {
+						put_vm_long(ParamBlk + kcsParam,
+							my_hd_icon_addr);
+						result = mnvm_noErr;
+					} else if (get_vm_word(dvl + kQType) != 0) {
 						put_vm_long(ParamBlk + kcsParam,
 							my_disk_icon_addr);
 						result = mnvm_noErr;
