@@ -72,6 +72,11 @@ sound" option is needed.
 - Hard disks have their own icon, drawn for Naga: an open drive seen from above
   (`my_hd_icon`, `src/ROMEMDEV.c`). Floppy-ticked disks look as before. Checked
   on 6.0.8 and 7.5.3.
+- Floppies have a **Locked** tick box, as in basilisk68k. The image is opened
+  read-only; a file Linux won't let us write shows ticked and greyed out.
+  Checked on 6.0.8 with the ASan build. A locked floppy with no Desktop file
+  (a new blank one) makes the Finder ask to unlock it every time it goes back
+  in.
 - Through the Looking Glass: plays correctly; wrote nothing to the sound chip
   during several moves, so probably silent there. Garbled in colour, as
   expected of a 1984 program.

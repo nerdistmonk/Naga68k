@@ -421,11 +421,11 @@ LOCALFUNC blnr Sony_Insert0(MyFilePtr refnum, blnr locked,
 	return IsOk;
 }
 
-LOCALFUNC blnr Sony_Insert1(char *drivepath, blnr silentfail, blnr floppy)
+LOCALFUNC blnr Sony_Insert1(char *drivepath, blnr silentfail, blnr floppy,
+	blnr locked)
 {
-	blnr locked = falseblnr;
 	/* printf("Sony_Insert1 %s\n", drivepath); */
-	MyFilePtr refnum = MyFileOpen(drivepath, "rb+");
+	MyFilePtr refnum = locked ? NULL : MyFileOpen(drivepath, "rb+");
 	if (NULL == refnum) {
 		locked = trueblnr;
 		refnum = MyFileOpen(drivepath, "rb");
@@ -485,7 +485,7 @@ LOCALFUNC blnr Sony_Insert1a(char *drivepath, blnr silentfail)
 		v = (mnvm_noErr == LoadMacRomFrom(drivepath));
 	} else {
 		/* a disk dropped on the window is a floppy */
-		v = Sony_Insert1(drivepath, silentfail, trueblnr);
+		v = Sony_Insert1(drivepath, silentfail, trueblnr, falseblnr);
 	}
 
 	return v;
@@ -502,13 +502,13 @@ LOCALFUNC blnr Sony_Insert2(char *s)
 	blnr IsOk = falseblnr;
 
 	if (NULL == d) {
-		IsOk = Sony_Insert1(s, trueblnr, falseblnr);
+		IsOk = Sony_Insert1(s, trueblnr, falseblnr, falseblnr);
 	} else
 	{
 		char *t = NULL;
 
 		if (mnvm_noErr == ChildPath(d, s, &t)) {
-			IsOk = Sony_Insert1(t, trueblnr, falseblnr);
+			IsOk = Sony_Insert1(t, trueblnr, falseblnr, falseblnr);
 		}
 
 		MyMayFree(t);
@@ -541,7 +541,7 @@ LOCALFUNC blnr LoadInitialImages(void)
 
 	for (j = 0; (j < n) && FirstFreeDisk(nullpr); ++j) {
 		(void) Sony_Insert1((char *)Settings_Disk(j), falseblnr,
-			Settings_DiskIsFloppy(j));
+			Settings_DiskIsFloppy(j), Settings_DiskIsLocked(j));
 	}
 
 	if ((0 == n) && ! AnyDiskInserted()) {
@@ -3641,7 +3641,7 @@ label_retry:
 #endif
 			}
 		} else {
-			(void) Sony_Insert1(pa, falseblnr, falseblnr);
+			(void) Sony_Insert1(pa, falseblnr, falseblnr, falseblnr);
 			goto label_retry;
 		}
 	}
