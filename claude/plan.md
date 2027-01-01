@@ -30,9 +30,10 @@ investigate".
    networking, CUPS printing. Mini vMac's "extension" mechanism
    (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
    proven.
-3. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
-   A normal build shows 20: `OSGLUSDL.c` 9, `MINEM68K.c` 8, `M68KITAB.c` 2,
-   `SONYEMDV.c` 1.
+3. **Analyzer warnings:** normal and ASan/UBSan builds are warning-free, but
+   `-fanalyzer` still flags `sdl/settings.cpp`, `sdl/filewriter.cpp` and
+   `src/imgui/`. `imgui.cpp` and `imgui_draw.cpp` ran out of memory (7.5 GiB),
+   so they are unchecked.
 
 ## GUI
 
