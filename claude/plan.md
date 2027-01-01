@@ -52,7 +52,8 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
 built (see `claude/completed.md`). Do not copy the old frontend's design. Left:
 
-- Gamepad settings and remapping (Input tab), and any other polish.
+- Gamepads: tested only with an SDL virtual pad; try a real one.
+- Any other polish.
 - With no ROM found, quitting still warns about damaging the disks.
 - Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
 - Check that Naga rests between frames when idle.

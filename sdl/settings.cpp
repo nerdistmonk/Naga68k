@@ -7,6 +7,7 @@
 
 #include "settings.h"
 #include "filewriter.h"
+#include "gamepad.h"
 #include "imgui_app.h"
 #include "imgui.h"
 
@@ -194,6 +195,8 @@ static void load_settings(void)
 				volumes.push_back({ value + n + 1, value[0] == '1',
 					value[1] == '1', n > 2 && value[2] == '1',
 					n > 3 && value[3] == '1' });
+		} else {
+			Gamepad_LoadSetting(line, value);
 		}
 	}
 	free(line);
@@ -233,6 +236,7 @@ static bool save_settings(void)
 	for (const volume_t &v : volumes)
 		fprintf(f, "disk %d%d%d%d %s\n", v.on, v.boot, v.floppy, v.locked,
 			v.path.c_str());
+	Gamepad_SaveSettings(f);
 	bool ok = !ferror(f);
 	ok = (fclose(f) == 0) && ok;
 	return ok && rename(temp.c_str(), path.c_str()) == 0;
@@ -528,6 +532,8 @@ static void draw_input_pane(void)
 	if (ImGui::InputInt("lines", &wheel_lines))
 		wheel_lines = std::max(-99, std::min(99, wheel_lines));
 	ImGui::EndDisabled();
+
+	Gamepad_DrawSettings();
 }
 
 static void draw_shortcuts(void)
@@ -726,6 +732,7 @@ int Settings_Run(int *argc, char **argv)
 	*argc = kept;
 
 	load_settings();
+	Gamepad_SetConfigDir(settings_dir().c_str());
 
 	if (force_gui == 1 || (force_gui < 0 && show_at_start)) {
 		float scale = 1.0f;
@@ -734,6 +741,9 @@ int Settings_Run(int *argc, char **argv)
 			if (s > 0.0f)
 				scale = s;
 		}
+		/* for the controller list in Remap Controller */
+		if (SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+			Gamepad_LoadDatabase();
 		if (imgui_app_run("Naga68k Settings", (int)(860 * scale),
 			(int)(640 * scale), draw_frame, NULL))
 		{

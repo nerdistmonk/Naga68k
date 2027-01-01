@@ -142,6 +142,17 @@ focus. Design decided with the user, tab by tab.
   each booted on System 6.0.8; model and CPU shown only; speed limit; slow down
   while idle; ROM file; show settings at startup.
 
+## Gamepad
+
+Ported from basilisk68k (`src/SDL/gamepad_*`): `sdl/gamepad*.{h,cpp}`, with the
+Gamepad section of the Input tab and the Remap Controller window. A gamepad
+sends Mac keys, the mouse button or Control-click; a stick or the D-pad can move
+the pointer, by speed or by position. Bindings are saved per controller.
+
+Tested with an SDL virtual pad on System 6.0.8, not a real one: remap and save,
+face buttons and D-pad keys in Key Caps, mouse button, Control-click, all three
+uses of the pointer, release on focus loss and on unplugging.
+
 ## FileWriter printing (2026-12-31)
 
 basilisk68k's FileWriter, copied unchanged into `sdl/`, fed by the serial chip

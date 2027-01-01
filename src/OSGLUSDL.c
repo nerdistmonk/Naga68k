@@ -44,6 +44,7 @@
 #include "settings.h"
 #include "video.h"
 #include "printer.h"
+#include "gamepad.h"
 
 #ifdef WantOSGLUSDL
 
@@ -1266,9 +1267,53 @@ LOCALPROC ReconnectKeyCodes3(void)
 {
 }
 
+/* --- gamepads --- */
+
+/* the mouse button is down while the mouse or a gamepad holds it */
+LOCALVAR blnr MouseHoldsButton = falseblnr;
+LOCALVAR blnr PadHoldsButton = falseblnr;
+
+LOCALPROC PadKey(int code, bool down)
+{
+	Keyboard_UpdateKeyMap2(RawToMacKeyCode(code), down);
+}
+
+LOCALPROC PadButton(bool down)
+{
+	PadHoldsButton = down;
+	MyMouseButtonSet(MouseHoldsButton || PadHoldsButton);
+}
+
+LOCALPROC PadGetPointer(int *h, int *v)
+{
+	*h = CurMouseH;
+	*v = CurMouseV;
+}
+
+/*
+	Leaves the record of where the host's mouse last was alone, so a mouse at
+	rest outside the window does not pull the pointer back.
+*/
+LOCALPROC PadSetPointer(int h, int v)
+{
+	ui4b lasth = MyMousePosCurH;
+	ui4b lastv = MyMousePosCurV;
+
+	MyMousePosCurH = (ui4b)~h; /* so the move is never taken as a repeat */
+	MyMousePositionSet(h, v);
+	MyMousePosCurH = lasth;
+	MyMousePosCurV = lastv;
+}
+
+LOCALVAR const gamepad_mac PadCallbacks = {
+	PadKey, PadButton, PadGetPointer, PadSetPointer
+};
+
 LOCALPROC DisconnectKeyCodes3(void)
 {
+	Gamepad_ReleaseAll();
 	DisconnectKeyCodes2();
+	MouseHoldsButton = falseblnr;
 	MyMouseButtonSet(falseblnr);
 }
 
@@ -3271,6 +3316,7 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 					/* Control-click */
 					Keyboard_UpdateKeyMap2(MKC_Control, trueblnr);
 				}
+				MouseHoldsButton = trueblnr;
 				MyMouseButtonSet(trueblnr);
 			}
 			break;
@@ -3297,7 +3343,8 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 					MousePositionNotify(
 						(int)event->button.x, (int)event->button.y);
 				}
-				MyMouseButtonSet(falseblnr);
+				MouseHoldsButton = falseblnr;
+				MyMouseButtonSet(PadHoldsButton);
 				if (SDL_BUTTON_RIGHT == button) {
 					Keyboard_UpdateKeyMap2(MKC_Control, falseblnr);
 				}
@@ -3338,6 +3385,13 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 			#endif
 			:
 			DoMouseWheel(event->wheel.x, event->wheel.y);
+			break;
+		case SDL_EVENT_GAMEPAD_ADDED:
+		case SDL_EVENT_GAMEPAD_REMOVED:
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+		case SDL_EVENT_GAMEPAD_BUTTON_UP:
+		case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+			Gamepad_Event(event);
 			break;
 		case
 			#if SDL_MAJOR_VERSION >= 3
@@ -3415,6 +3469,7 @@ LOCALFUNC blnr Screen_Init(void)
 			SDL_INIT_AUDIO |
 			SDL_INIT_VIDEO
 		#if SDL_MAJOR_VERSION >= 3
+			| SDL_INIT_GAMEPAD
 		)
 		#elif SDL_MAJOR_VERSION <= 2
 			|
@@ -3747,6 +3802,10 @@ label_retry:
 		CheckMouseState();
 	}
 
+	if (! gBackgroundFlag) {
+		Gamepad_Tick();
+	}
+
 	OnTrueTime = TrueEmulatedTime;
 
 #if dbglog_TimeStuff
@@ -3872,6 +3931,7 @@ LOCALFUNC blnr InitOSGLU(void)
 	if (CreateMainWindow())
 	if (WaitForRom())
 	{
+		Gamepad_Open(&PadCallbacks, vMacScreenWidth, vMacScreenHeight);
 		return trueblnr;
 	}
 	return falseblnr;

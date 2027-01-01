@@ -26,6 +26,11 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
   while the Mac runs is a floppy. Disks stay in when the Mac restarts.
 - A port set to FileWriter is an ImageWriter II that saves pages as PNG files,
   by default in `~/MacOS Printouts`. It has a colour ribbon.
+- A gamepad works as the Mac's keyboard and mouse. On the Input tab, pick a
+  stick or the D-pad to move the pointer, and remap any control to a key, the
+  mouse button or Control-click. Controllers are recognised with
+  `gamecontrollerdb.txt`: the one you choose, else the one in
+  `~/.config/naga68k`, else the one beside the program (the build copies it).
 - Options: `--gui`, `--no-gui`, `--speed 1` to `7`.
 
 Build:
@@ -35,5 +40,8 @@ Build:
 # Notice
 Uses code from MinivMac (originally by Paul C. Pratt, www.gryphel.com). 
 GPL version 2 only; see `COPYING.txt`.
+
+`sdl/gamecontrollerdb.txt` is the community database from
+github.com/mdqinc/SDL_GameControllerDB (zlib licence).
 
 Designed by nerdistmonk (R.Shaklfrd) and Programming by Claude Sonnet.
