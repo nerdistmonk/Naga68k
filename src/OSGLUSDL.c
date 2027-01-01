@@ -384,7 +384,7 @@ LOCALPROC UnInitDrives(void)
 }
 
 LOCALFUNC blnr Sony_Insert0(MyFilePtr refnum, blnr locked,
-	char *drivepath)
+	char *drivepath, blnr floppy)
 {
 	/*
 		OSGLUxxx common:
@@ -403,6 +403,11 @@ LOCALFUNC blnr Sony_Insert0(MyFilePtr refnum, blnr locked,
 
 		{
 			Drives[Drive_No] = refnum;
+			if (floppy) {
+				vSonyFloppyMask |= ((ui5b)1 << Drive_No);
+			} else {
+				vSonyFloppyMask &= ~ ((ui5b)1 << Drive_No);
+			}
 			DiskInsertNotify(Drive_No, locked);
 
 			IsOk = trueblnr;
@@ -416,7 +421,7 @@ LOCALFUNC blnr Sony_Insert0(MyFilePtr refnum, blnr locked,
 	return IsOk;
 }
 
-LOCALFUNC blnr Sony_Insert1(char *drivepath, blnr silentfail)
+LOCALFUNC blnr Sony_Insert1(char *drivepath, blnr silentfail, blnr floppy)
 {
 	blnr locked = falseblnr;
 	/* printf("Sony_Insert1 %s\n", drivepath); */
@@ -430,7 +435,7 @@ LOCALFUNC blnr Sony_Insert1(char *drivepath, blnr silentfail)
 			MacMsg(kStrOpenFailTitle, kStrOpenFailMessage, falseblnr);
 		}
 	} else {
-		return Sony_Insert0(refnum, locked, drivepath);
+		return Sony_Insert0(refnum, locked, drivepath, floppy);
 	}
 	return falseblnr;
 }
@@ -479,7 +484,8 @@ LOCALFUNC blnr Sony_Insert1a(char *drivepath, blnr silentfail)
 	if (! ROM_loaded) {
 		v = (mnvm_noErr == LoadMacRomFrom(drivepath));
 	} else {
-		v = Sony_Insert1(drivepath, silentfail);
+		/* a disk dropped on the window is a floppy */
+		v = Sony_Insert1(drivepath, silentfail, trueblnr);
 	}
 
 	return v;
@@ -496,13 +502,13 @@ LOCALFUNC blnr Sony_Insert2(char *s)
 	blnr IsOk = falseblnr;
 
 	if (NULL == d) {
-		IsOk = Sony_Insert1(s, trueblnr);
+		IsOk = Sony_Insert1(s, trueblnr, falseblnr);
 	} else
 	{
 		char *t = NULL;
 
 		if (mnvm_noErr == ChildPath(d, s, &t)) {
-			IsOk = Sony_Insert1(t, trueblnr);
+			IsOk = Sony_Insert1(t, trueblnr, falseblnr);
 		}
 
 		MyMayFree(t);
@@ -534,7 +540,8 @@ LOCALFUNC blnr LoadInitialImages(void)
 	int j;
 
 	for (j = 0; (j < n) && FirstFreeDisk(nullpr); ++j) {
-		(void) Sony_Insert1((char *)Settings_Disk(j), falseblnr);
+		(void) Sony_Insert1((char *)Settings_Disk(j), falseblnr,
+			Settings_DiskIsFloppy(j));
 	}
 
 	if ((0 == n) && ! AnyDiskInserted()) {
@@ -3634,7 +3641,7 @@ label_retry:
 #endif
 			}
 		} else {
-			(void) Sony_Insert1(pa, falseblnr);
+			(void) Sony_Insert1(pa, falseblnr, falseblnr);
 			goto label_retry;
 		}
 	}

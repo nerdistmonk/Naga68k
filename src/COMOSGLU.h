@@ -41,6 +41,7 @@ LOCALVAR blnr ROM_loaded = falseblnr;
 
 GLOBALVAR ui5b vSonyWritableMask = 0;
 GLOBALVAR ui5b vSonyInsertedMask = 0;
+GLOBALVAR ui5b vSonyFloppyMask = 0; /* the rest are hard disks */
 
 #if IncludeSonyRawMode
 GLOBALVAR blnr vSonyRawMode = falseblnr;

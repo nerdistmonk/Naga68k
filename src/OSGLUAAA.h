@@ -131,6 +131,7 @@ EXPORTOSGLUPROC PbufTransfer(ui3p Buffer,
 
 EXPORTVAR(ui5b, vSonyWritableMask)
 EXPORTVAR(ui5b, vSonyInsertedMask)
+EXPORTVAR(ui5b, vSonyFloppyMask)
 
 #define vSonyIsInserted(Drive_No) \
 	((vSonyInsertedMask & ((ui5b)1 << (Drive_No))) != 0)

@@ -20,6 +20,9 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
   opens at startup. With nothing chosen it loads `MacII.ROM` and `disk1.dsk`
   from the folder it is run from. Settings are saved in
   `~/.config/naga68k/settings`, and the Mac's PRAM in `pram` beside it.
+- Disks are hard disks, which the Mac cannot eject. Tick **Floppy** for one it
+  may eject; it goes back in five seconds later. An image dropped on the window
+  while the Mac runs is a floppy. Disks stay in when the Mac restarts.
 - A port set to FileWriter is an ImageWriter II that saves pages as PNG files,
   by default in `~/MacOS Printouts`. It has a colour ribbon.
 - Options: `--gui`, `--no-gui`, `--speed 1` to `7`.

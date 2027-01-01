@@ -25,6 +25,7 @@ struct volume_t {
 	std::string path;
 	bool on;
 	bool boot;
+	bool floppy;
 };
 
 static const char *const speed_names[] = {
@@ -36,6 +37,7 @@ static const char *const speed_names[] = {
 
 static std::vector<volume_t> volumes;
 static std::vector<std::string> boot_order;
+static std::vector<bool> boot_floppy;
 static std::string rom;
 static int speed = 1;
 static bool full_screen = false;
@@ -183,8 +185,11 @@ static void load_settings(void)
 		} else if (!strcmp(line, "showsettings")) {
 			show_at_start = atoi(value) != 0;
 		} else if (!strcmp(line, "disk") && value[0] && value[1] && value[2] && value[3]) {
-			/* disk <on><boot> <path>, such as "disk 10 /path" */
-			volumes.push_back({ value + 3, value[0] == '1', value[1] == '1' });
+			/* disk <on><boot><floppy> <path>, such as "disk 100 /path";
+			 * the floppy digit was added later and may be missing */
+			bool has_floppy = value[2] != ' ';
+			volumes.push_back({ value + (has_floppy ? 4 : 3), value[0] == '1',
+				value[1] == '1', value[2] == '1' });
 		}
 	}
 	free(line);
@@ -222,7 +227,7 @@ static bool save_settings(void)
 	if (!keycode_file.empty())
 		fprintf(f, "keycodefile %s\n", keycode_file.c_str());
 	for (const volume_t &v : volumes)
-		fprintf(f, "disk %d%d %s\n", v.on, v.boot, v.path.c_str());
+		fprintf(f, "disk %d%d%d %s\n", v.on, v.boot, v.floppy, v.path.c_str());
 	bool ok = !ferror(f);
 	ok = (fclose(f) == 0) && ok;
 	return ok && rename(temp.c_str(), path.c_str()) == 0;
@@ -283,7 +288,7 @@ static void add_volume(const std::string &path)
 	for (const volume_t &v : volumes)
 		if (v.path == path)
 			return;
-	volumes.push_back({ path, true, volumes.empty() });
+	volumes.push_back({ path, true, volumes.empty(), false });
 	selected_volume = (int)volumes.size() - 1;
 }
 
@@ -336,7 +341,7 @@ static void draw_volumes_pane(void)
 	int move_from = -1, move_to = -1;
 	float scale = ImGui::GetFontSize() / 15.0f;
 
-	if (ImGui::BeginTable("volumes", 4, ImGuiTableFlags_Borders
+	if (ImGui::BeginTable("volumes", 5, ImGuiTableFlags_Borders
 		| ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
 		ImVec2(0, 220 * scale)))
 	{
@@ -344,6 +349,7 @@ static void draw_volumes_pane(void)
 		ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, 30 * scale);
 		ImGui::TableSetupColumn("Location");
 		ImGui::TableSetupColumn("Boot", ImGuiTableColumnFlags_WidthFixed, 40 * scale);
+		ImGui::TableSetupColumn("Floppy", ImGuiTableColumnFlags_WidthFixed, 50 * scale);
 		ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 90 * scale);
 		ImGui::TableHeadersRow();
 		for (int i = 0; i < (int)volumes.size(); i++) {
@@ -379,6 +385,8 @@ static void draw_volumes_pane(void)
 				for (volume_t &other : volumes)
 					other.boot = &other == &v;
 			ImGui::TableSetColumnIndex(3);
+			ImGui::Checkbox("##floppy", &v.floppy);
+			ImGui::TableSetColumnIndex(4);
 			ImGui::TextUnformatted(size_text(v.path).c_str());
 			ImGui::PopID();
 		}
@@ -720,10 +728,13 @@ int Settings_Run(int *argc, char **argv)
 
 	/* the boot disk goes in first */
 	boot_order.clear();
+	boot_floppy.clear();
 	for (int boot = 1; boot >= 0; boot--)
 		for (const volume_t &v : volumes)
-			if (v.on && v.boot == (boot != 0))
+			if (v.on && v.boot == (boot != 0)) {
 				boot_order.push_back(v.path);
+				boot_floppy.push_back(v.floppy);
+			}
 
 	return 1;
 }
@@ -741,6 +752,11 @@ int Settings_DiskCount(void)
 const char *Settings_Disk(int i)
 {
 	return boot_order[i].c_str();
+}
+
+int Settings_DiskIsFloppy(int i)
+{
+	return boot_floppy[i];
 }
 
 int Settings_Speed(void)

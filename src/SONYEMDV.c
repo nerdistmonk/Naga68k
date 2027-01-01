@@ -40,6 +40,15 @@
 
 LOCALVAR ui5b vSonyMountedMask = 0;
 
+#define ReinsertDelay 300 /* ticks, 5 seconds */
+
+/* floppies the Mac has ejected, waiting to go back in */
+LOCALVAR ui5b vSonyHeldMask = 0;
+LOCALVAR ui4r ReinsertWait;
+
+#define vSonyIsFloppy(Drive_No) \
+	((vSonyFloppyMask & ((ui5b)1 << (Drive_No))) != 0)
+
 #define vSonyIsLocked(Drive_No) \
 	((vSonyWritableMask & ((ui5b)1 << (Drive_No))) == 0)
 #define vSonyIsMounted(Drive_No) \
@@ -48,7 +57,8 @@ LOCALVAR ui5b vSonyMountedMask = 0;
 LOCALFUNC blnr vSonyNextPendingInsert0(tDrive *Drive_No)
 {
 	/* find next drive to Mount */
-	ui5b MountPending = vSonyInsertedMask & (~ vSonyMountedMask);
+	ui5b MountPending = vSonyInsertedMask & (~ vSonyMountedMask)
+		& (~ vSonyHeldMask);
 	if (MountPending != 0) {
 		tDrive i;
 		for (i = 0; i < NumDrives; ++i) {
@@ -498,6 +508,10 @@ LOCALVAR CPTR MountCallBack = 0;
 /* This checks to see if a disk (image) has been inserted */
 GLOBALPROC Sony_Update (void)
 {
+	if ((ReinsertWait != 0) && (0 == --ReinsertWait)) {
+		vSonyHeldMask = 0;
+	}
+
 	if (DelayUntilNextInsert != 0) {
 		--DelayUntilNextInsert;
 	} else {
@@ -581,16 +595,19 @@ LOCALFUNC tMacErr Drive_Eject(tDrive Drive_No)
 	tMacErr result;
 
 	result = CheckReadableDrive(Drive_No);
-	if (mnvm_noErr == result) {
+	if ((mnvm_noErr == result) && vSonyIsFloppy(Drive_No)) {
 		vSonyMountedMask &= ~ ((ui5b)1 << Drive_No);
 #if Sony_WantChecksumsUpdated
 		Drive_UpdateChecksums(Drive_No);
 #endif
-		result = vSonyEject(Drive_No);
 		if (QuitOnEject != 0) {
+			result = vSonyEject(Drive_No);
 			if (! AnyDiskInserted()) {
 				ForceMacOff = trueblnr;
 			}
+		} else {
+			vSonyHeldMask |= ((ui5b)1 << Drive_No);
+			ReinsertWait = ReinsertDelay;
 		}
 	}
 
@@ -616,19 +633,21 @@ LOCALFUNC tMacErr Drive_EjectDelete(tDrive Drive_No)
 }
 #endif
 
-GLOBALPROC Sony_EjectAllDisks(void)
+/* the disks stay in their drives, to be mounted again */
+GLOBALPROC Sony_UnmountAllDisks(void)
 {
+#if Sony_WantChecksumsUpdated
 	tDrive i;
 
-	vSonyMountedMask = 0;
 	for (i = 0; i < NumDrives; ++i) {
 		if (vSonyIsInserted(i)) {
-#if Sony_WantChecksumsUpdated
 			Drive_UpdateChecksums(i);
-#endif
-			(void) vSonyEject(i);
 		}
 	}
+#endif
+	vSonyMountedMask = 0;
+	vSonyHeldMask = 0;
+	ReinsertWait = 0;
 }
 
 GLOBALPROC Sony_Reset(void)
@@ -1079,7 +1098,8 @@ LOCALFUNC tMacErr Sony_Mount(CPTR p)
 #endif
 
 		put_vm_byte(dvl + kWriteProt, data >> 16);
-		put_vm_byte(dvl + kDiskInPlace, 0x01); /* Drive Disk Inserted */
+		/* 8 marks a disk the Mac cannot eject */
+		put_vm_byte(dvl + kDiskInPlace, vSonyIsFloppy(i) ? 0x01 : 0x08);
 
 		put_vm_long(p + ExtnDat_params + 4, i + 1);
 			/* PostEvent Disk Inserted eventMsg */
@@ -1177,7 +1197,7 @@ LOCALFUNC tMacErr Sony_Prime(CPTR p)
 		blnr IsWrite = (0 != (IOTrap & 0x0001));
 		ui3b DiskInPlaceV = get_vm_byte(dvl + kDiskInPlace);
 
-		if (DiskInPlaceV != 0x02) {
+		if ((DiskInPlaceV != 0x02) && (DiskInPlaceV != 0x08)) {
 			if (DiskInPlaceV == 0x01) {
 				put_vm_byte(dvl + kDiskInPlace, 0x02); /* Clamp Drive */
 			} else {
@@ -1382,6 +1402,12 @@ LOCALFUNC tMacErr Sony_Control(CPTR p)
 					dbglog_writeReturn();
 #endif
 
+					if ((Drive_No < NumDrives) && ! vSonyIsFloppy(Drive_No))
+					{
+						result = mnvm_noErr;
+						break;
+					}
+
 					put_vm_byte(dvl + kWriteProt, 0x00);
 						/* Drive Writeable */
 					put_vm_byte(dvl + kDiskInPlace, 0x00);
@@ -1578,6 +1604,9 @@ LOCALFUNC tMacErr Sony_OpenB(CPTR p)
 #if CurEmMd > kEmMd_128K
 	CPTR DeviceCtl = get_vm_long(p + ExtnDat_params + 28);
 #endif
+
+	/* the Mac has started or restarted, and sees no disks yet */
+	Sony_UnmountAllDisks();
 
 	put_vm_long(SonyVars + 16 /* checkval */, kcom_checkval);
 	put_vm_long(SonyVars + 20 /* pokeaddr */, kExtn_Block_Base);

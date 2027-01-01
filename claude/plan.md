@@ -30,19 +30,14 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
      the ROM's Sony disk routine (0x831b20). Why the handle is stale is not
      known, nor whether a real Mac II does it. MAME's Mac II could tell. The
      game disk's own 1984 system was not tried.
-   - Disks like basilisk68k (wanted by the user, go-ahead to build not yet
-     given). Today every image acts as a floppy: it can be ejected, even the
-     startup disk, and only drag and drop puts it back (no use from a terminal
-     file manager).
-     - Hard disk by default: marked non-ejectable (drive status byte
-       `kDiskInPlace` 8 in `src/SONYEMDV.c`; read in the code, not tried).
-     - A **Floppy** tick box per disk in the settings window; only those eject.
-     - Hard disks stay in after a restart (`DoMacReset` ejects everything,
-       including the restart from a program's `RESET`).
-     - Airborne! on a disk not ticked Floppy would restart back into the game.
+   - Disks, not yet tried: the **Floppy** tick box itself in the settings window
+     (the saved setting works), a dropped image, a floppy with no startup files,
+     Airborne! on either kind, and the ASan build.
+   - Hard disks still show a floppy icon. The Mac gets a hard disk's picture
+     from its driver, so ours would need one drawn (not Apple's). User not yet
+     asked to approve.
    - The ASan build exited with code 1 when closed at the "?" disk after a
-     System 6.0.8 Restart; the log was lost. Cause unknown. Shut Down not tested
-     since the `RESET` change.
+     System 6.0.8 Restart (old disk code); the log was lost. Cause unknown.
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.

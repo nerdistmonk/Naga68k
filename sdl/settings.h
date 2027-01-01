@@ -25,6 +25,7 @@ int Settings_Run(int *argc, char **argv);
 const char *Settings_ROM(void);		/* NULL if not set */
 int Settings_DiskCount(void);		/* enabled disks, boot disk first */
 const char *Settings_Disk(int i);
+int Settings_DiskIsFloppy(int i);	/* the Mac may eject it */
 typedef struct {
 	bool swap_opt_cmd;
 	bool never_grab;	/* never capture the mouse */

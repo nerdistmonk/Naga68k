@@ -27,7 +27,7 @@ EXPORTPROC ExtnSony_Access(CPTR p);
 
 EXPORTPROC Sony_SetQuitOnEject(void);
 
-EXPORTPROC Sony_EjectAllDisks(void);
+EXPORTPROC Sony_UnmountAllDisks(void);
 EXPORTPROC Sony_Reset(void);
 
 EXPORTPROC Sony_Update(void);

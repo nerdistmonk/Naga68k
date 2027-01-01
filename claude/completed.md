@@ -65,6 +65,10 @@ sound" option is needed.
 - Airborne! froze on Quit: it runs `RESET` to restart the Mac, which brought the
   ROM overlay back over the running game. A `RESET` from RAM now restarts the
   Mac (all disks ejected, as with the emulator's own reset).
+- Disks now work like basilisk68k: hard disks by default (the Mac cannot eject
+  them), a **Floppy** tick per disk, an ejected floppy goes back after five
+  seconds, and disks stay in over a restart. Checked on 6.0.8: floppy to Trash
+  came back, Eject left the hard disk usable, Restart and Shut Down worked.
 - Through the Looking Glass: plays correctly; wrote nothing to the sound chip
   during several moves, so probably silent there. Garbled in colour, as
   expected of a 1984 program.
