@@ -22,28 +22,15 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 
 ## Next, in order
 
-1. **Real-world checks:**
-   - Through the Looking Glass, quit: **parked** (2026-12-31). Use System 4.3:
-     its own QUIT and Command+Q both return to the desktop. On System 4.1, QUIT
-     bombed (ID 10) once and hung once. Traced: CalcMenuSize on menu 1 (the
-     Apple menu) calls a menuProc handle (0x20c4) whose master pointer is then
-     the ROM's Sony disk routine (0x831b20). Why the handle is stale is not
-     known, nor whether a real Mac II does it. MAME's Mac II could tell. The
-     game disk's own 1984 system was not tried.
-   - Disks, not yet tried: the **Floppy** tick box itself in the settings window
-     (the saved setting works), a dropped image, a floppy with no startup files,
-     Airborne! on either kind, and the ASan build.
-   - The ASan build exited with code 1 when closed at the "?" disk after a
-     System 6.0.8 Restart (old disk code); the log was lost. Cause unknown.
-   - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
-     (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
-     unpacks both. Not investigated: could be the emulator.
-2. **Finish the GUI:** see GUI below.
-3. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
+Work to do only; checks and unexplained problems are under "To test or
+investigate".
+
+1. **Finish the GUI:** see GUI below.
+2. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
    networking, CUPS printing. Mini vMac's "extension" mechanism
    (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
    proven.
-4. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
+3. **Compiler warnings:** build warning-free, as `claude/CLAUDE.md` requires.
    A normal build shows 20: `OSGLUSDL.c` 9, `MINEM68K.c` 8, `M68KITAB.c` 2,
    `SONYEMDV.c` 1.
 
@@ -52,15 +39,33 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
 built (see `claude/completed.md`). Do not copy the old frontend's design. Left:
 
-- Gamepads: tested only with an SDL virtual pad; try a real one.
 - Any other polish.
 - With no ROM found, quitting still warns about damaging the disks.
-- Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
-- Check that Naga rests between frames when idle.
 - Hidden until built: Add Folder (needs sharing), Ethernet, tunnelling, port
   forwarding, real serial ports, CUPS.
 
 Remove `src/OSGLUSDL.c` once the new frontend does what it does.
+
+## To test or investigate
+
+- Gamepads: tested only with an SDL virtual pad; try a real one.
+- Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
+- Check that Naga rests between frames when idle.
+- Disks, not yet tried: the **Floppy** tick box itself in the settings window
+  (the saved setting works), a dropped image, a floppy with no startup files,
+  Airborne! on either kind, and the ASan build.
+- The ASan build exited with code 1 when closed at the "?" disk after a
+  System 6.0.8 Restart (old disk code); the log was lost. Cause unknown.
+- StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
+  (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
+  unpacks both. Not investigated: could be the emulator.
+- Through the Looking Glass, quit: **parked** (2026-12-31). Use System 4.3:
+  its own QUIT and Command+Q both return to the desktop. On System 4.1, QUIT
+  bombed (ID 10) once and hung once. Traced: CalcMenuSize on menu 1 (the Apple
+  menu) calls a menuProc handle (0x20c4) whose master pointer is then the ROM's
+  Sony disk routine (0x831b20). Why the handle is stale is not known, nor
+  whether a real Mac II does it. MAME's Mac II could tell. The game disk's own
+  1984 system was not tried.
 
 ## Keep in mind
 
