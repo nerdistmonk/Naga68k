@@ -31,9 +31,9 @@ investigate".
    (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
    proven.
 3. **Analyzer warnings:** normal and ASan/UBSan builds are warning-free, but
-   `-fanalyzer` still flags `sdl/settings.cpp`, `sdl/filewriter.cpp` and
-   `src/imgui/`. `imgui.cpp` and `imgui_draw.cpp` ran out of memory (7.5 GiB),
-   so they are unchecked.
+   `-fanalyzer` still flags `sdl/settings.cpp` and `sdl/filewriter.cpp`.
+   `src/imgui/` is vendored and compiles without warnings; its `-fanalyzer`
+   findings are not being pursued (the user's call).
 
 ## GUI
 
