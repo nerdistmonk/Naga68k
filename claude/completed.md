@@ -174,3 +174,10 @@ results it ships:
 | Mac II | 1.24 | 1.24 | 4.09 | 1.90 |
 | IIci | 2.04 | 2.05 | 7.69 | 3.26 |
 
+## Error pop-ups
+
+Messages are shown in their own window (`Alert_Show`, `sdl/imgui_app.cpp`)
+instead of being drawn on the Mac's screen. A missing or short ROM offers only
+Quit, so a ROM can no longer be dropped on the window. ROM checksum messages
+cannot appear while `CheckRomCheckSum` is 0.
+

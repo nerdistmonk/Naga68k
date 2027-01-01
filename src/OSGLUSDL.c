@@ -45,6 +45,7 @@
 #include "video.h"
 #include "printer.h"
 #include "gamepad.h"
+#include "alert.h"
 
 #ifdef WantOSGLUSDL
 
@@ -470,23 +471,6 @@ LOCALFUNC tMacErr LoadMacRomFrom(char *path)
 	return err;
 }
 
-#if SDL_MAJOR_VERSION >= 2
-	/* otherwise no drag and drop to make use of this */
-LOCALFUNC blnr Sony_Insert1a(char *drivepath, blnr silentfail)
-{
-	blnr v;
-
-	if (! ROM_loaded) {
-		v = (mnvm_noErr == LoadMacRomFrom(drivepath));
-	} else {
-		/* a disk dropped on the window is a floppy */
-		v = Sony_Insert1(drivepath, silentfail, trueblnr, falseblnr);
-	}
-
-	return v;
-}
-#endif
-
 LOCALFUNC blnr Sony_Insert2(char *s)
 {
 	char *d =
@@ -623,7 +607,7 @@ LOCALFUNC blnr LoadMacRom(void)
 		rom_path = (char *)Settings_ROM();
 	}
 
-	if ((NULL == rom_path)
+	if ((nullpr == rom_path)
 		|| (mnvm_fnfErr == (err = LoadMacRomFrom(rom_path))))
 	if (mnvm_fnfErr == (err = LoadMacRomFromAppPar()))
 #if CanGetAppPath
@@ -631,9 +615,14 @@ LOCALFUNC blnr LoadMacRom(void)
 #endif
 	if (mnvm_fnfErr == (err = LoadMacRomFrom(RomFileName)))
 	{
+		MacMsgOverride(kStrNoROMTitle, kStrNoROMMessage);
 	}
 
-	return trueblnr; /* keep launching Mini vMac, regardless */
+	if (! ROM_loaded) {
+		SavedFatalMsg = trueblnr;
+	}
+
+	return ROM_loaded;
 }
 
 /* --- video out --- */
@@ -674,7 +663,7 @@ LOCALPROC HaveChangedScreenBuff(ui4r top, ui4r left,
 		palette[1] = 0xFF000000u;	/* black */
 	}
 
-	Video_Draw(GetCurDrawBuff(), depth, palette, top, left, bottom, right);
+	Video_Draw(screencomparebuff, depth, palette, top, left, bottom, right);
 }
 
 LOCALPROC MyDrawChangesAndClear(void)
@@ -1208,14 +1197,14 @@ LOCALPROC DoKeyCode(const SDL_KeyboardEvent *r, blnr down)
 		}
 	}
 	if (MKC_None != v) {
-		Keyboard_UpdateKeyMap2(v, down);
+		Keyboard_UpdateKeyMap(v, down);
 	}
 }
 
 LOCALPROC TapKey(ui3r key)
 {
-	Keyboard_UpdateKeyMap2(key, trueblnr);
-	Keyboard_UpdateKeyMap2(key, falseblnr);
+	Keyboard_UpdateKeyMap(key, trueblnr);
+	Keyboard_UpdateKeyMap(key, falseblnr);
 }
 
 LOCALPROC DoMouseWheel(float x, float y)
@@ -1269,7 +1258,7 @@ LOCALVAR blnr PadHoldsButton = falseblnr;
 
 LOCALPROC PadKey(int code, bool down)
 {
-	Keyboard_UpdateKeyMap2(RawToMacKeyCode(code), down);
+	Keyboard_UpdateKeyMap(RawToMacKeyCode(code), down);
 }
 
 LOCALPROC PadButton(bool down)
@@ -1306,7 +1295,8 @@ LOCALVAR const gamepad_mac PadCallbacks = {
 LOCALPROC DisconnectKeyCodes3(void)
 {
 	Gamepad_ReleaseAll();
-	DisconnectKeyCodes2();
+	/* Control is the Mac's own key, so it is released too */
+	DisconnectKeyCodes(kKeepMaskCapsLock);
 	MouseHoldsButton = falseblnr;
 	MyMouseButtonSet(falseblnr);
 }
@@ -2046,13 +2036,7 @@ LOCALPROC MySound_SecondNotify(void)
 
 LOCALPROC CheckSavedMacMsg(void)
 {
-	/*
-		OSGLUxxx common:
-		This is currently only used in the
-		rare case where there is a message
-		still pending as the program quits.
-	*/
-
+	/* show the pending message, if any, and wait for the button */
 	if (nullpr != SavedBriefMsg) {
 		char briefMsg0[ClStrMaxLength + 1];
 		char longMsg0[ClStrMaxLength + 1];
@@ -2060,18 +2044,8 @@ LOCALPROC CheckSavedMacMsg(void)
 		NativeStrFromCStr(briefMsg0, SavedBriefMsg);
 		NativeStrFromCStr(longMsg0, SavedLongMsg);
 
-#if SDL_MAJOR_VERSION >= 2
-		if (0 != SDL_ShowSimpleMessageBox(
-			SDL_MESSAGEBOX_ERROR,
-			SavedBriefMsg,
-			SavedLongMsg,
-			Video_Window()
-			))
-#endif
-		{
-			fprintf(stderr, "%s\n", briefMsg0);
-			fprintf(stderr, "%s\n", longMsg0);
-		}
+		Alert_Show(Video_Window(), briefMsg0, longMsg0,
+			SavedFatalMsg ? "Quit" : "OK");
 
 		SavedBriefMsg = nullpr;
 	}
@@ -3309,7 +3283,7 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 				}
 				if (SDL_BUTTON_RIGHT == button) {
 					/* Control-click */
-					Keyboard_UpdateKeyMap2(MKC_Control, trueblnr);
+					Keyboard_UpdateKeyMap(MKC_Control, trueblnr);
 				}
 				MouseHoldsButton = trueblnr;
 				MyMouseButtonSet(trueblnr);
@@ -3341,7 +3315,7 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 				MouseHoldsButton = falseblnr;
 				MyMouseButtonSet(PadHoldsButton);
 				if (SDL_BUTTON_RIGHT == button) {
-					Keyboard_UpdateKeyMap2(MKC_Control, falseblnr);
+					Keyboard_UpdateKeyMap(MKC_Control, falseblnr);
 				}
 			}
 			break;
@@ -3404,7 +3378,8 @@ LOCALPROC HandleTheEvent(SDL_Event *event)
 				#endif
 				;
 
-				(void) Sony_Insert1a(s, falseblnr);
+				/* a disk dropped on the window is a floppy */
+				(void) Sony_Insert1(s, falseblnr, trueblnr, falseblnr);
 				Video_Raise();
 				#if SDL_MAJOR_VERSION <= 2
 				SDL_free(s);
@@ -3595,8 +3570,13 @@ LOCALPROC CheckForSavedTasks(void)
 		}
 	}
 
-	if ((nullpr != SavedBriefMsg) & ! MacMsgDisplayed) {
-		MacMsgDisplayOn();
+	if (nullpr != SavedBriefMsg) {
+		UngrabMachine();
+		Gamepad_ReleaseAll();
+		CheckSavedMacMsg();
+		/* releases were lost while the box was up */
+		DisconnectKeyCodes3();
+		StartUpTimeAdjust();
 	}
 
 #if VarFullScreen
@@ -3783,9 +3763,6 @@ label_retry:
 #if MySoundEnabled
 		MySound_SecondNotify();
 #endif
-#if EnableDemoMsg
-		DemoModeSecondNotify();
-#endif
 	}
 
 	if ((! gBackgroundFlag)
@@ -3835,9 +3812,6 @@ LOCALPROC ReserveAllocAll(void)
 
 	ReserveAllocOneBlock(&screencomparebuff,
 		vMacScreenNumBytes, 5, trueblnr);
-	/* on screen messages are drawn here */
-	ReserveAllocOneBlock(&CntrlDisplayBuff,
-		vMacScreenNumBytes, 5, falseblnr);
 
 #if MySoundEnabled
 	ReserveAllocOneBlock((ui3p *)&TheSoundBuffer,
@@ -3924,7 +3898,6 @@ LOCALFUNC blnr InitOSGLU(void)
 	if (MySound_Init())
 #endif
 	if (CreateMainWindow())
-	if (WaitForRom())
 	{
 		Gamepad_Open(&PadCallbacks, vMacScreenWidth, vMacScreenHeight);
 		return trueblnr;
@@ -3938,10 +3911,6 @@ LOCALPROC UnInitOSGLU(void)
 		OSGLUxxx common:
 		Do all clean ups needed before the program quits.
 	*/
-
-	if (MacMsgDisplayed) {
-		MacMsgDisplayOff();
-	}
 
 	RestoreKeyRepeat();
 #if MayFullScreen

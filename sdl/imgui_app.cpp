@@ -16,9 +16,11 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 #include "imgui_app.h"
+#include "alert.h"
 
 static bool window_close_requested = false;
 static std::vector<std::string> dropped_files;
+static SDL_Window *parent_window = NULL;
 
 bool imgui_app_close_requested(void)
 {
@@ -63,6 +65,11 @@ bool imgui_app_run(const char *title, int width, int height, imgui_frame_fn fram
 	if (!window) {
 		printf("ERROR: cannot create settings window: %s\n", SDL_GetError());
 		return false;
+	}
+	if (parent_window) {
+		// stay above the parent, even when it is full screen
+		SDL_SetWindowParent(window, parent_window);
+		SDL_SetWindowModal(window, true);
 	}
 	SDL_Renderer *renderer = SDL_CreateRenderer(window, NULL);
 	if (!renderer) {
@@ -208,6 +215,37 @@ void imgui_message_box(const char *title, const char *text, const char *button)
 			closed = true;
 		return closed;
 	});
+}
+
+/*
+ *  Alerts, for use while no other ImGui window is open
+ */
+
+static bool alert_frame(void *)
+{
+	imgui_modals_draw();
+	return !modals.empty();
+}
+
+void Alert_Show(SDL_Window *parent, const char *title, const char *text,
+	const char *button)
+{
+	float scale = 1.0f;
+	if (SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+		float s = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
+		if (s > 0.0f)
+			scale = s;
+	}
+
+	imgui_message_box(title, text, button);
+	parent_window = parent;
+	if (!imgui_app_run("Naga68k", (int)(520 * scale), (int)(220 * scale),
+		alert_frame, NULL))
+	{
+		fprintf(stderr, "%s\n%s\n", title, text);
+	}
+	parent_window = NULL;
+	modals.clear();	// still queued if the window was closed instead
 }
 
 /*

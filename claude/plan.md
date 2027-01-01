@@ -41,7 +41,6 @@ Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
 built (see `claude/completed.md`). Do not copy the old frontend's design. Left:
 
 - Any other polish.
-- With no ROM found, quitting still warns about damaging the disks.
 - Hidden until built: Add Folder (needs sharing), Ethernet, tunnelling, port
   forwarding, real serial ports, CUPS.
 

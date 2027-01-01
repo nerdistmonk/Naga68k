@@ -33,16 +33,19 @@
 #define kStrImageInUseMessage "I can not mount the Disk Image because it is already in use by another application or already open in ^p."
 
 #define kStrOutOfMemTitle "Not enough Memory"
-#define kStrOutOfMemMessage "There is not enough memory available to launch ^p."
+#define kStrOutOfMemMessage "There is not enough memory available to launch Naga68k."
 
-#define kStrNoROMTitle "Unable to locate ROM image"
-#define kStrNoROMMessage "I can not find the ROM image file ;[^r;{. For more information, see: ;[^w;{."
+#define kStrNoROMTitle "ROM not found"
+#define kStrNoROMMessage "No ROM file was found. Put ^r next to Naga68k, or choose a ROM in the settings window."
 
-#define kStrCorruptedROMTitle "ROM checksum failed"
-#define kStrCorruptedROMMessage "The ROM image file ;[^r;{ may be corrupted."
+#define kStrCorruptedROMTitle "Damaged ROM"
+#define kStrCorruptedROMMessage "The ROM file may be damaged."
 
 #define kStrUnsupportedROMTitle "Unsupported ROM"
-#define kStrUnsupportedROMMessage "The ROM image file ;[^r;{ loaded successfully, but I don;}t support this ROM version."
+#define kStrUnsupportedROMMessage "This ROM is not one that Naga68k supports."
+
+#define kStrUnsupportedDiskTitle "Unsupported disk image"
+#define kStrUnsupportedDiskMessage "The format of the disk image was not recognized, so it was not mounted."
 
 #define kStrQuitWarningTitle "Please shut down the emulated computer before quitting."
 #define kStrQuitWarningMessage "To force ^p to quit, at the risk of corrupting the mounted disk image files, use the ;]Q;} command of the ^p Control Mode. To learn about the Control Mode, see the ;[More Commands;ll;{ item in the ;[Special;{ menu."
@@ -56,11 +59,11 @@
 #define kStrOpenFailTitle "Open failed"
 #define kStrOpenFailMessage "I could not open the disk image."
 
-#define kStrNoReadROMTitle "Unable to read ROM image"
-#define kStrNoReadROMMessage "I found the ROM image file ;[^r;{, but I can not read it."
+#define kStrNoReadROMTitle "Unreadable ROM"
+#define kStrNoReadROMMessage "The ROM file was found, but it could not be read."
 
-#define kStrShortROMTitle "ROM image too short"
-#define kStrShortROMMessage "The ROM image file ;[^r;{ is shorter than it should be."
+#define kStrShortROMTitle "ROM too short"
+#define kStrShortROMMessage "The ROM file is shorter than it should be."
 
 /* state of a boolean option */
 #define kStrOn "on"

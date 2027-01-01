@@ -20,6 +20,8 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
   opens at startup. With nothing chosen it loads `MacII.ROM` and `disk1.dsk`
   from the folder it is run from. Settings are saved in
   `~/.config/naga68k/settings`, and the Mac's PRAM in `pram` beside it.
+  Errors appear in a pop-up window; without a usable ROM the only choice is to
+  quit.
 - Disks are hard disks, which the Mac cannot eject. Tick **Floppy** for one it
   may eject; it goes back in five seconds later. Tick **Locked** to stop the Mac
   writing to a floppy. An image dropped on the window
