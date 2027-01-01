@@ -30,10 +30,9 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
      the ROM's Sony disk routine (0x831b20). Why the handle is stale is not
      known, nor whether a real Mac II does it. MAME's Mac II could tell. The
      game disk's own 1984 system was not tried.
-   - Airborne! (1984): froze on its Quit button (System 4.3): clock ticks
-     stopped, processor looping in the ROM's vector setup. Cause unknown. Tried
-     once, with the program renamed from `Finder` on a scratch copy; try again
-     booting its own disk.
+   - No way to insert a disk from the keyboard: only drag and drop, no use from
+     a terminal file manager. An ejected disk can't go back without one.
+     The user wants basilisk68k's disk behaviour instead.
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.

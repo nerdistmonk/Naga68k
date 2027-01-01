@@ -62,6 +62,9 @@ sound" option is needed.
 - Lode Runner 1.0: sound in a real game (not heard in the demo). The game writes
   neither the sound chip nor the VIA itself; the ROM drives the chip.
 - Airborne!: sound on its title screen.
+- Airborne! froze on Quit: it runs `RESET` to restart the Mac, which brought the
+  ROM overlay back over the running game. A `RESET` from RAM now restarts the
+  Mac (all disks ejected, as with the emulator's own reset).
 - Through the Looking Glass: plays correctly; wrote nothing to the sound chip
   during several moves, so probably silent there. Garbled in colour, as
   expected of a 1984 program.
