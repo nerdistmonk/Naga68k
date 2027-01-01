@@ -39,8 +39,6 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.
-   - Fortran (Absoft MacFortran 2.4, a Disk Copy image): not yet tried. Check
-     that a compiled program gives known answers.
 2. **Finish the GUI:** see GUI below.
 3. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
    networking, CUPS printing. Mini vMac's "extension" mechanism
@@ -121,8 +119,8 @@ Nothing outside the repositories survives a session.
    the repository.
 7. For the real-program and speed tests, also: the user's own 7.5.3 system disk
    (has MacBench and Apple Personal Diagnostics installed; else `sys7.7z` and
-   `MacBench_2_0.sit`), `matlab_student_4_0_0.zip`,
-   `FloatingFractals.sea.hqx` and `Absoft_MacFortran_2.4.img.sit`. Make a
+   `MacBench_2_0.sit`), `matlab_student_4_0_0.zip` and
+   `FloatingFractals.sea.hqx`. Make a
    second disk with `hformat`, copy files on with `hcopy`, and attach it as
    `disk2.dsk`. Unpack `.sit` files with `unar` and rebuild MacBinary II
    headers before copying. MacBench 4.0 needs a 68040.

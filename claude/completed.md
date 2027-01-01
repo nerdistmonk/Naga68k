@@ -54,6 +54,20 @@ test program for it, before being fixed.
 - Floating Fractals 5.1 draws the Mandelbrot set.
 - MacBench 2.0 runs at 1x; its built-in scores display correctly.
 
+## Fortran on Absoft MacFortran 2.4 (2027-01-01)
+
+Run on System 6.0.8 at Mac II speed, compiled with no options.
+
+- Integer answers exact; double precision good to about 14 digits.
+- A single-precision running sum of 1/I to 10000 gives 9.78664, not 9.78761.
+  This is the compiler's library (`f77.rl`), not the emulator: its addition
+  rounds on the first two dropped bits only and ignores the rest.
+- Not tested: the 68881 option. "Overlay not found: SPOOL.SUB" appears when a
+  program exits; cause not checked (`00000000` holds the output).
+- The upload is a compressed Disk Copy 6 image (ADC): convert it on the host.
+- Absoft Fortran 77 4.2 installs from its four floppies on 7.5.3, but its MPW
+  Shell and compiler are PowerPC only.
+
 ## Mac behaviour
 
 - The Mac gets the real local date and time, and System 4.3 boots (391af1c).
