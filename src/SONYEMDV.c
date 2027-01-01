@@ -451,11 +451,11 @@ LOCALFUNC tMacErr vSonyNextPendingInsert(tDrive *Drive_No)
 
 					// Handle file with HFS partitions. Based on the Basilisk II find_hfs_partition implementation.
 					if (! gotFormat) {
-						int i;
-						for (i = 0; i < checkheaderblocks; i++) {
-							ui4r drSigWord = do_get_mem_word(&Temp[512 * i]);
+						int block;
+						for (block = 0; block < checkheaderblocks; block++) {
+							ui4r drSigWord = do_get_mem_word(&Temp[512 * block]);
 							if (drSigWord == 0x504D) { // HFS partition map magic number.
-								ui3p map = &Temp[512 * i];
+								ui3p map = &Temp[512 * block];
 								if (strcmp((char *)(map + 48), "Apple_HFS") == 0) {
 									DataOffset = ((map[8] << 24) | (map[9] << 16) | (map[10] << 8) | map[11]) << 9;
 									DataSize = 512 * ((map[12] << 24) | (map[13] << 16) | (map[14] << 8) | map[15]);

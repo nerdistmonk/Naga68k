@@ -2098,19 +2098,17 @@ LOCALPROC SCC_PutWR5(ui3r Data, int chan)
 				"Tx Enable", NewTxEnable);
 #endif
 
+#if EmLocalTalk
 			if (NewTxEnable) {
 				/* happens on boot with appletalk on */
 				/* happens in Print to ImageWriter */
-#if EmLocalTalk
 				if (0 != chan) {
 					LT_TxBuffSz = 0;
 				}
-#endif
 			} else {
-#if EmLocalTalk
 				SCC.a[chan].TxBufferEmpty = trueblnr;
-#endif
 			}
+#endif
 		}
 	}
 

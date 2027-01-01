@@ -7953,8 +7953,8 @@ LOCALIPROC DoBitField(void)
 {
 	ui5b tmp;
 	ui5b newtmp;
-	CPTR dsta;
-	ui5b bf0;
+	CPTR dsta = 0;
+	ui5b bf0 = 0;
 	ui3b bf1;
 	ui5b dstreg = V_regs.CurDecOpY.v[1].ArgDat;
 	ui4b extra = nextiword();
@@ -7964,8 +7964,8 @@ LOCALIPROC DoBitField(void)
 	ui5b width = ((extra & 0x0020) != 0)
 		? m68k_dreg(extra & 7)
 		: extra;
-	ui3b bfa[5];
-	ui5b offwid;
+	ui3b bfa[5] = {0};
+	ui5b offwid = 0;
 	ui5b fulloffset = offset; /* BFFFO counts from the untrimmed offset */
 
 	/* ReportAbnormal("Bit Field operator"); */

@@ -1610,13 +1610,10 @@ LOCALPROCUSEDONCE DeCode4(WorkR *p)
 #if WantCycByPriOp
 						p->Cycles = 4 * kCycleScale + RdAvgXtraCyc;
 						p->Cycles += MoveMEACalcCyc(p, mode(p), reg(p));
-						if (4 == p->opsize) {
-							p->Cycles += MoveAvgN * 8 * kCycleScale
-								+ 2 * MoveAvgN * RdAvgXtraCyc;
-						} else {
-							p->Cycles += MoveAvgN * 4 * kCycleScale
-								+ MoveAvgN * RdAvgXtraCyc;
-						}
+						/* opsize is 2 or 4; longs move twice the words */
+						p->Cycles += (p->opsize / 2)
+							* (MoveAvgN * 4 * kCycleScale
+								+ MoveAvgN * RdAvgXtraCyc);
 #endif
 						SetDcoArgFields(p, falseblnr,
 							kAMdAPosIncL, reg(p) + 8);
@@ -1631,13 +1628,9 @@ LOCALPROCUSEDONCE DeCode4(WorkR *p)
 							p->Cycles = 4 * kCycleScale + RdAvgXtraCyc;
 							p->Cycles += MoveMEACalcCyc(p,
 								mode(p), reg(p));
-							if (4 == p->opsize) {
-								p->Cycles += MoveAvgN * 8 * kCycleScale
-									+ 2 * MoveAvgN * RdAvgXtraCyc;
-							} else {
-								p->Cycles += MoveAvgN * 4 * kCycleScale
-									+ MoveAvgN * RdAvgXtraCyc;
-							}
+							p->Cycles += (p->opsize / 2)
+								* (MoveAvgN * 4 * kCycleScale
+									+ MoveAvgN * RdAvgXtraCyc);
 #endif
 							if (4 == p->opsize) {
 								p->MainClass = kIKindMOVEMmrL;

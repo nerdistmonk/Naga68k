@@ -91,7 +91,7 @@ LOCALVAR char *pref_dir = NULL;
 #endif
 
 #if SDL_MAJOR_VERSION >= 3
-LOCALVAR SDL_AudioStream *stream = NULL;
+LOCALVAR SDL_AudioStream *AudioStream = NULL;
 #endif
 
 LOCALFUNC tMacErr ChildPath(char *x, char *y, char **r)
@@ -348,7 +348,7 @@ GLOBALOSGLUFUNC tMacErr vSonyGetSize(tDrive Drive_No, ui5r *Sony_Count)
 	return err; /*& figure out what really to return &*/
 }
 
-LOCALFUNC tMacErr vSonyEject0(tDrive Drive_No, blnr deleteit)
+GLOBALOSGLUFUNC tMacErr vSonyEject(tDrive Drive_No)
 {
 	/*
 		OSGLUxxx common:
@@ -368,11 +368,6 @@ LOCALFUNC tMacErr vSonyEject0(tDrive Drive_No, blnr deleteit)
 	return mnvm_noErr;
 }
 
-GLOBALOSGLUFUNC tMacErr vSonyEject(tDrive Drive_No)
-{
-	return vSonyEject0(Drive_No, falseblnr);
-}
-
 LOCALPROC UnInitDrives(void)
 {
 	tDrive i;
@@ -384,8 +379,7 @@ LOCALPROC UnInitDrives(void)
 	}
 }
 
-LOCALFUNC blnr Sony_Insert0(MyFilePtr refnum, blnr locked,
-	char *drivepath, blnr floppy)
+LOCALFUNC blnr Sony_Insert0(MyFilePtr refnum, blnr locked, blnr floppy)
 {
 	/*
 		OSGLUxxx common:
@@ -436,7 +430,7 @@ LOCALFUNC blnr Sony_Insert1(char *drivepath, blnr silentfail, blnr floppy,
 			MacMsg(kStrOpenFailTitle, kStrOpenFailMessage, falseblnr);
 		}
 	} else {
-		return Sony_Insert0(refnum, locked, drivepath, floppy);
+		return Sony_Insert0(refnum, locked, floppy);
 	}
 	return falseblnr;
 }
@@ -1528,9 +1522,9 @@ LOCALFUNC blnr InitLocationDat(void)
 #define dbglog_SoundBuffStats (0 && dbglog_HAVE)
 
 LOCALVAR tpSoundSamp TheSoundBuffer = nullpr;
-volatile static ui4b ThePlayOffset;
-volatile static ui4b TheFillOffset;
-volatile static ui4b MinFilledSoundBuffs;
+LOCALVAR volatile ui4b ThePlayOffset;
+LOCALVAR volatile ui4b TheFillOffset;
+LOCALVAR volatile ui4b MinFilledSoundBuffs;
 #if dbglog_SoundBuffStats
 LOCALVAR ui4b MaxFilledSoundBuffs;
 #endif
@@ -1835,6 +1829,7 @@ label_retry:
 }
 #if SDL_MAJOR_VERSION >= 3
 static void SDLCALL sdl3_audio_callback(void *udata, SDL_AudioStream *stream, int addAmount, int amount) {
+	(void) amount;
 	/* https://github.com/libsdl-org/sdl/blob/main/docs/README-migration.md#sdl_audioh */
 	if (addAmount > 0) {
 		Uint8 *data = SDL_stack_alloc(Uint8, addAmount);
@@ -1896,7 +1891,7 @@ label_retry:
 #if 0 != SDL_MAJOR_VERSION
 		#if SDL_MAJOR_VERSION >= 3
 		SDL_PauseAudioDevice(
-			SDL_GetAudioStreamDevice(stream)
+			SDL_GetAudioStreamDevice(AudioStream)
 		);
 		#else
 		SDL_PauseAudio(1);
@@ -1920,7 +1915,7 @@ LOCALPROC MySound_Start(void)
 #if 0 != SDL_MAJOR_VERSION
 		#if SDL_MAJOR_VERSION >= 3
 		SDL_ResumeAudioDevice(
-			SDL_GetAudioStreamDevice(stream)
+			SDL_GetAudioStreamDevice(AudioStream)
 		);
 		#else
 		SDL_PauseAudio(0);
@@ -1934,7 +1929,7 @@ LOCALPROC MySound_UnInit(void)
 	if (HaveSoundOut) {
 #if 0 != SDL_MAJOR_VERSION
 		#if SDL_MAJOR_VERSION >= 3
-		SDL_DestroyAudioStream(stream);
+		SDL_DestroyAudioStream(AudioStream);
 		#else
 		SDL_CloseAudio();
 		#endif
@@ -1988,7 +1983,7 @@ LOCALFUNC blnr MySound_Init(void)
 
 	desired.channels = 1;
 	#if SDL_MAJOR_VERSION >= 3
-	stream = SDL_OpenAudioDeviceStream(
+	AudioStream = SDL_OpenAudioDeviceStream(
 		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
 		&desired,
 		(SDL_AudioStreamCallback)sdl3_audio_callback,
@@ -2003,7 +1998,7 @@ LOCALFUNC blnr MySound_Init(void)
 	/* Open the audio device */
 	if (
 		#if SDL_MAJOR_VERSION >= 3
-		stream == NULL
+		AudioStream == NULL
 		#else
 		SDL_OpenAudio(&desired, NULL) < 0
 		#endif

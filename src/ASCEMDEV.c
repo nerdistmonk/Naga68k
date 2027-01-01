@@ -491,18 +491,18 @@ GLOBALFUNC ui5b ASC_Access(ui5b Data, blnr WriteMem, CPTR addr)
 				Data, WriteMem, addr);
 #endif
 		}
-	} else if (addr < 0x838) {
-#if ASC_dolog && 1
-		dbglog_AddrAccess("ASC_Access Control *** unknown reg",
-			Data, WriteMem, addr);
-#endif
-	} else {
+	} else if (addr >= 0x838) {
 #if ASC_dolog && 1
 		dbglog_AddrAccess("ASC_Access Control ? *** unknown reg",
 			Data, WriteMem, addr);
 #endif
 
 		ReportAbnormalID(0x0F19, "unknown ASC reg");
+#if ASC_dolog && 1
+	} else {
+		dbglog_AddrAccess("ASC_Access Control *** unknown reg",
+			Data, WriteMem, addr);
+#endif
 	}
 
 	return Data;
