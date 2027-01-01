@@ -54,6 +54,18 @@ test program for it, before being fixed.
 - Floating Fractals 5.1 draws the Mandelbrot set.
 - MacBench 2.0 runs at 1x; its built-in scores display correctly.
 
+## Old games and sound (2027-01-01)
+
+System 4.3, Monitors at 2 colours, audio recorded to a file. No extra "old Mac
+sound" option is needed.
+
+- Lode Runner 1.0: sound in a real game (not heard in the demo). The game writes
+  neither the sound chip nor the VIA itself; the ROM drives the chip.
+- Airborne!: sound on its title screen.
+- Through the Looking Glass: plays correctly; wrote nothing to the sound chip
+  during several moves, so probably silent there. Garbled in colour, as
+  expected of a 1984 program.
+
 ## Fortran on Absoft MacFortran 2.4 (2027-01-01)
 
 Run on System 6.0.8 at Mac II speed, compiled with no options.

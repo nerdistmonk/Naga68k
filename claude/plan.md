@@ -30,12 +30,10 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
      the ROM's Sony disk routine (0x831b20). Why the handle is stale is not
      known, nor whether a real Mac II does it. MAME's Mac II could tell. The
      game disk's own 1984 system was not tried.
-   - Through the Looking Glass: no sound in about 90 seconds of play, though a
-     capture was not confirmed. Sound output itself works; not known whether
-     the emulator is at fault here.
-   - Through the Looking Glass: scrambled screen in 256 colours; it runs with
-     Monitors set to 2 colours (System 4.1). Not known whether a real Mac does
-     the same.
+   - Airborne! (1984): froze on its Quit button (System 4.3): clock ticks
+     stopped, processor looping in the ROM's vector setup. Cause unknown. Tried
+     once, with the program renamed from `Finder` on a scratch copy; try again
+     booting its own disk.
    - StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
      (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
      unpacks both. Not investigated: could be the emulator.
@@ -167,6 +165,8 @@ Packages: also `tesseract-ocr sway wtype pipewire pipewire-pulse wireplumber`.
   `SDL_VIDEO_DRIVER=wayland`, press Ctrl+Return with `wtype` and check
   `swaymsg -t get_tree`. For sound, start `pipewire`, `wireplumber` and
   `pipewire-pulse` in the same session first.
+- To check what is actually played, set `SDL_AUDIO_DRIVER=disk` and
+  `SDL_AUDIO_DISK_OUTPUT_FILE=audio.raw` (16-bit stereo, 44100 Hz).
 - To print, copy `:Printing Folder:ImageWriter` from the System 6.0.8 Additions
   floppy into the boot copy's `:System Folder:` with `hcopy -m`, then pick it in
   the Chooser.
