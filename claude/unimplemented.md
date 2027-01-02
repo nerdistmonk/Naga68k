@@ -27,6 +27,13 @@ LocalTalk, Ethernet, tunnelling and port forwarding (2027-01-02, the user's
 call: Naga already goes far beyond Mini vMac's design). Mini vMac's LocalTalk
 chip code is still in `src/SCCEMDEV.c`, switched off (`EmLocalTalk`).
 
+## Real serial ports
+
+Connecting the Mac's modem or printer port to a Linux serial device
+(2027-01-02, the user's call). It would mean translating the chip's speed,
+parity and handshake settings, and receiving faster than the one byte a tick
+used for printer replies.
+
 ## Settings from basilisk68k's GUI
 
 Floppy tick, CD-ROM tick and driver, Add CD Drive, extra monitors, refresh rate

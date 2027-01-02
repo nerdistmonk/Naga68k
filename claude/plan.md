@@ -32,8 +32,6 @@ Nothing at present.
 Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
 built (see `claude/completed.md`). Do not copy the old frontend's design.
 
-- Hidden until built: real serial ports.
-
 ## To test or investigate
 
 - Gamepads: tested only with an SDL virtual pad; try a real one.
@@ -48,7 +46,9 @@ built (see `claude/completed.md`). Do not copy the old frontend's design.
   Airborne! on either kind, and the ASan build.
 - The ASan build exited with code 1 when closed at the "?" disk after a
   System 6.0.8 Restart (old disk code); the log was lost. Cause unknown.
-- Through the Looking Glass, quit: **parked** (2026-12-31). Use System 4.3:
+- Through the Looking Glass, quit: **closed** (2027-01-02): the user's call is
+  to blame System 4.1; not proven. On its own 4.1 booted, opened its desk
+  accessories, restarted and shut down. Use System 4.3:
   its own QUIT and Command+Q both return to the desktop. On System 4.1, QUIT
   bombed (ID 10) once and hung once. Traced: CalcMenuSize on menu 1 (the Apple
   menu) calls a menuProc handle (0x20c4) whose master pointer is then the ROM's
