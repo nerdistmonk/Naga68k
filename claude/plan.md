@@ -41,9 +41,12 @@ built (see `claude/completed.md`). Do not copy the old frontend's design.
 - Gamepads: tested only with an SDL virtual pad; try a real one.
 - Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
 - Check that Naga rests between frames when idle.
-- Shared folder, not yet tried on a real Mac: the folder chooser opened by
-  "Add Folder...", File > Eject (disk left greyed), the warning pop-ups, and
-  System 4.3.
+- Shared folder **bug, loses Mac changes** (2027-01-02): if copy-back fails
+  (read-only folder; likely also a full disk), no backup of the disk can be
+  written, and the failed files are recorded as copied, so ejecting again does
+  not retry them. Rebuilding the disk, or shutting down, then loses them.
+- Shared folder, not tried in the emulator: the "did not eject" warning (needs
+  the window closed on a running Mac).
 - Disks, not yet tried: the **Floppy** tick box itself in the settings window
   (the saved setting works), a dropped image, a floppy with no startup files,
   Airborne! on either kind, and the ASan build.
