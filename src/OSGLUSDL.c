@@ -1065,6 +1065,8 @@ LOCALFUNC ui3r SDLScan2MacKeyCode(SDL_Scancode i)
 
 		case SDL_SCANCODE_LEFTBRACKET: v = MKC_LeftBracket; break;
 		case SDL_SCANCODE_BACKSLASH: v = MKC_formac_BackSlash; break;
+		/* the key beside left Shift on UK and European keyboards */
+		case SDL_SCANCODE_NONUSBACKSLASH: v = MKC_formac_BackSlash; break;
 		case SDL_SCANCODE_RIGHTBRACKET: v = MKC_RightBracket; break;
 		case SDL_SCANCODE_GRAVE: v = MKC_formac_Grave; break;
 

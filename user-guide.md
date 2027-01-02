@@ -116,6 +116,7 @@ CUPS. See Printing.
 | Insert | Help |
 | Delete | Forward Delete |
 | Num Lock | Clear |
+| `\` beside left Shift (UK/European keyboards) | `\` |
 | Right click | Control-click |
 
 If your desktop takes the Super key for itself, turn on **Swap Mac OS modifier keys** and use Alt as Command.
