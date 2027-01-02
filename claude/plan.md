@@ -25,12 +25,11 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 Work to do only; checks and unexplained problems are under "To test or
 investigate".
 
-1. **Finish the GUI:** see GUI below.
-2. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
+1. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
    networking, CUPS printing. Mini vMac's "extension" mechanism
    (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
    proven.
-3. **Analyzer warnings:** normal and ASan/UBSan builds are warning-free, but
+2. **Analyzer warnings:** normal and ASan/UBSan builds are warning-free, but
    `-fanalyzer` still flags `sdl/settings.cpp` and `sdl/filewriter.cpp`.
    `src/imgui/` is vendored and compiles without warnings; its `-fanalyzer`
    findings are not being pursued (the user's call).
@@ -38,13 +37,10 @@ investigate".
 ## GUI
 
 Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
-built (see `claude/completed.md`). Do not copy the old frontend's design. Left:
+built (see `claude/completed.md`). Do not copy the old frontend's design.
 
-- Any other polish.
 - Hidden until built: Add Folder (needs sharing), Ethernet, tunnelling, port
   forwarding, real serial ports, CUPS.
-
-Remove `src/OSGLUSDL.c` once the new frontend does what it does.
 
 ## To test or investigate
 
