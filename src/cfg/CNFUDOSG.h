@@ -32,8 +32,8 @@
 #define MKC_formac_End MKC_End
 #define MKC_formac_Help MKC_Help
 #define MKC_formac_ForwardDel MKC_ForwardDel
-#define MKC_formac_F1 MKC_Option
-#define MKC_formac_F2 MKC_Command
+#define MKC_formac_F1 MKC_F1
+#define MKC_formac_F2 MKC_F2
 #define MKC_formac_F3 MKC_F3
 #define MKC_formac_F4 MKC_F4
 #define MKC_formac_F5 MKC_F5
