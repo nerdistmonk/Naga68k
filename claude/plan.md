@@ -29,10 +29,6 @@ investigate".
    networking, CUPS printing. Mini vMac's "extension" mechanism
    (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
    proven.
-2. **Analyzer warnings:** normal and ASan/UBSan builds are warning-free, but
-   `-fanalyzer` still flags `sdl/settings.cpp` and `sdl/filewriter.cpp`.
-   `src/imgui/` is vendored and compiles without warnings; its `-fanalyzer`
-   findings are not being pursued (the user's call).
 
 ## GUI
 
@@ -62,6 +58,10 @@ built (see `claude/completed.md`). Do not copy the old frontend's design.
 
 ## Keep in mind
 
+- Run `-fanalyzer` with GCC 16.2.0 (set `CC` and `CXX`): CMake may otherwise
+  pick the system GCC 13, which reports warnings in `sdl/settings.cpp` and
+  `sdl/filewriter.cpp` that 16.2.0 does not. `src/imgui/`'s findings are not
+  being pursued (the user's call).
 - The video card must not claim to be Apple's (`drHwTFB`): System 4.3 and 5.1
   then drive hardware that is not emulated, and hang.
 
