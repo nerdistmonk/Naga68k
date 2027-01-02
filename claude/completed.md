@@ -211,3 +211,17 @@ Resource forks and type/creator are kept in `.macos/meta/`, as basilisk68k
 does. Checked on System 6.0.8 (mount, Duplicate, Trash, eject, reinsert with a
 new Linux file, Shut Down) and by `sh claude/foldertest.sh`.
 
+## Disk and idle checks (2027-01-02)
+
+System 6.0.8, disk tests on the ASan build (leak check off), no errors:
+
+- **Floppy** tick set in the settings window; a blank floppy with the boot tick
+  was passed over, mounted, trashed and came back.
+- An image dragged onto the window mounted; floppies stayed in over Restart.
+- Closed at the "?" disk with only a blank floppy: exit 0. An earlier exit
+  code 1 there (old disk code, no log) did not come back.
+- Quit without ejecting the shared folder: the warning showed and a duplicated
+  file arrived as "(from Mac)".
+- Idle at the Finder (release build, one core, on Xvfb): 20-28% at IIci, Mac II,
+  4x, 16x and all out; all out with "slow down while idle" off, 101%.
+

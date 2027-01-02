@@ -36,16 +36,9 @@ built (see `claude/completed.md`). Do not copy the old frontend's design.
 
 - Gamepads: tested only with an SDL virtual pad; try a real one.
 - Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
-- Check that Naga rests between frames when idle.
 - Shared folder on a truly full Linux drive is untested. If neither the folder
   nor the home folder can take a backup, Shut Down still loses the changes.
-- Shared folder, not tried in the emulator: the "did not eject" warning (needs
-  the window closed on a running Mac).
-- Disks, not yet tried: the **Floppy** tick box itself in the settings window
-  (the saved setting works), a dropped image, a floppy with no startup files,
-  Airborne! on either kind, and the ASan build.
-- The ASan build exited with code 1 when closed at the "?" disk after a
-  System 6.0.8 Restart (old disk code); the log was lost. Cause unknown.
+- Disks, not yet tried: Airborne! on a hard disk and a floppy.
 - Through the Looking Glass, quit: **closed** (2027-01-02): the user's call is
   to blame System 4.1; not proven. On its own 4.1 booted, opened its desk
   accessories, restarted and shut down. Use System 4.3:
