@@ -2,22 +2,17 @@
 
 A 24-bit Macintosh II emulator for Linux.
 
-**Not ready for use, proceed at your own caution.**
-
 ## Features
 
-- 68020 with FPU, up to 8MB of RAM, 256 colours, sound.
-- Screen sizes from 512 x 342 to 1280 x 720, in a window or full screen.
-- Speeds from Macintosh 128K to unlimited.
-- A settings window for ROM, disks, video, input and ports.
-- Hard disk and floppy images, and Linux folders shared as disks.
-- ImageWriter II printing to PNG files or a Linux (CUPS) printer.
-- Gamepads as the Mac's keyboard and mouse.
-
-## You supply
-
-A Macintosh II ROM and a Mac startup disk. No ROMs or Apple software are
-included.
+- Features a highly accurate 68020 CPU Core with Basilisk68k's 68881 FPU Core. (Accurate enough for Macbench, matlab and fortran to work correctly)
+- Screen sizes from 512 x 342 to 1280 x 720, via Software/Vulkan/OpenGL.
+- Switchable CPU Governor that can do historically accurate Mac 128k/Mac II/Mac IICI speeds.
+- A friendly GUI for ROM, disks, video, input and I/O ported from Basilisk68k.
+- Hard disk and floppy images, and a shared folder system where a linux folder is presented as a floppy disk (1.8GB).
+- FileWriter printing to PNG files or a Linux (CUPS) printer, both ported from Basilisk68k.
+- Gamepads can be mapped to the mac keyboard or mouse, just like Basilisk68k.
+- Supports and was tested with System 5 (4.3), System 6.0.8 and System 7.5.3.
+- Supports 1MB up to 8MB of ram (No more than that because of it's 24bit nature)
 
 ## Building
 
@@ -49,12 +44,10 @@ Down** from inside the Mac before closing, or disks can be damaged.
 
 ## Licence
 
-Uses code from Mini vMac, originally by Paul C. Pratt (www.gryphel.com).
+Uses code from MinivMac, originally by Paul C. Pratt (www.gryphel.com).
+Uses code from Basilisk68k, originally designed by nerdistmonk and programmed by Claude.
 
-Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
-68020 behaviour (flags, `CAS2`, exceptions, odd addresses, a `DIVS` crash).
-
-GPL version 2 only; see `COPYING.txt`.
+Licensed under GPL2; see `COPYING.txt`.
 
 `sdl/gamecontrollerdb.txt` is the community database from
 github.com/mdqinc/SDL_GameControllerDB (zlib licence).
