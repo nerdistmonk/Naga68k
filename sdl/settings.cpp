@@ -76,8 +76,9 @@ static const int ram_sizes[] = { 1, 4, 8 };	/* MB */
 static const char *const ram_names[] = { "1MB", "4MB", "8MB" };
 static int ram_choice = 2;
 
-static const char *const port_names[] = { "None", "FileWriter" };
+static const char *const port_names[] = { "None", "FileWriter", "Print to CUPS" };
 static int port_choice[2] = { 0, 0 };	/* modem, printer */
+static std::string cups_printer;	/* "" for the default printer */
 static std::string filewriter_dir;
 static std::string shared_folder;	/* shown to the Mac as a disk */
 
@@ -179,9 +180,11 @@ static void load_settings(void)
 				if (atoi(value) == ram_sizes[i])
 					ram_choice = i;
 		} else if (!strcmp(line, "modemport")) {
-			port_choice[0] = atoi(value) != 0;
+			port_choice[0] = std::max(0, std::min(2, atoi(value)));
 		} else if (!strcmp(line, "printerport")) {
-			port_choice[1] = atoi(value) != 0;
+			port_choice[1] = std::max(0, std::min(2, atoi(value)));
+		} else if (!strcmp(line, "cupsprinter")) {
+			cups_printer = value;
 		} else if (!strcmp(line, "filewriterdir")) {
 			filewriter_dir = value;
 		} else if (!strcmp(line, "folder")) {
@@ -234,6 +237,8 @@ static bool save_settings(void)
 	fprintf(f, "modemport %d\nprinterport %d\n", port_choice[0], port_choice[1]);
 	if (!filewriter_dir.empty())
 		fprintf(f, "filewriterdir %s\n", filewriter_dir.c_str());
+	if (!cups_printer.empty())
+		fprintf(f, "cupsprinter %s\n", cups_printer.c_str());
 	if (!shared_folder.empty())
 		fprintf(f, "folder %s\n", shared_folder.c_str());
 	if (!keycode_file.empty())
@@ -575,6 +580,45 @@ static void draw_shortcuts(void)
 	});
 }
 
+/* the printers lpstat lists; none if CUPS is not installed */
+static std::vector<std::string> cups_printer_list(void)
+{
+	std::vector<std::string> names;
+	FILE *f = popen("lpstat -e 2>/dev/null", "re");
+	if (!f)
+		return names;
+	char line[256];
+	while (fgets(line, sizeof line, f)) {
+		line[strcspn(line, "\r\n")] = 0;
+		if (line[0])
+			names.push_back(line);
+	}
+	pclose(f);
+	return names;
+}
+
+static void draw_cups_printer(void)
+{
+	float scale = ImGui::GetFontSize() / 15.0f;
+
+	ImGui::BeginDisabled(port_choice[0] != 2 && port_choice[1] != 2);
+	ImGui::SetNextItemWidth(380 * scale);
+	if (ImGui::BeginCombo("CUPS printer", cups_printer.empty()
+		? "Default printer" : cups_printer.c_str()))
+	{
+		static std::vector<std::string> names;
+		if (ImGui::IsWindowAppearing())
+			names = cups_printer_list();
+		if (ImGui::Selectable("Default printer", cups_printer.empty()))
+			cups_printer.clear();
+		for (const std::string &name : names)
+			if (ImGui::Selectable(name.c_str(), name == cups_printer))
+				cups_printer = name;
+		ImGui::EndCombo();
+	}
+	ImGui::EndDisabled();
+}
+
 static void draw_ports_pane(void)
 {
 	float scale = ImGui::GetFontSize() / 15.0f;
@@ -602,6 +646,8 @@ static void draw_ports_pane(void)
 	}
 	ImGui::SameLine();
 	ImGui::TextUnformatted("FileWriter folder");
+
+	draw_cups_printer();
 }
 
 static void draw_system_pane(void)
@@ -851,6 +897,16 @@ void Settings_Input(input_options *options)
 int Settings_PortIsFileWriter(int port)
 {
 	return port_choice[port] == 1;
+}
+
+int Settings_PortIsCups(int port)
+{
+	return port_choice[port] == 2;
+}
+
+const char *Settings_CupsPrinter(void)
+{
+	return cups_printer.c_str();
 }
 
 const char *Settings_FileWriterDir(void)

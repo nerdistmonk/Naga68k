@@ -47,6 +47,8 @@ void Settings_SavePRAM(const unsigned char *pram, int size);
 
 /* port 0 is the modem port, 1 the printer port */
 int Settings_PortIsFileWriter(int port);
+int Settings_PortIsCups(int port);
+const char *Settings_CupsPrinter(void);	/* "" for the default printer */
 const char *Settings_FileWriterDir(void);
 
 int Settings_RAM(void);			/* MB */

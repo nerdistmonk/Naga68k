@@ -810,6 +810,7 @@ LOCALPROC SCC_ResetChannel(int chan)
 	SCC.a[chan].TxIP = falseblnr;
 
 	SCC.a[chan].TxEnable = falseblnr;
+	Printer_SetDTR(chan, 0); /* a reset ends any print job */
 	SCC.a[chan].RxEnable = falseblnr;
 	SCC.a[chan].TxIE = falseblnr;
 
@@ -2088,6 +2089,8 @@ LOCALPROC SCC_PutWR5(ui3r Data, int chan)
 	if ((Data & Bit2) != 0) { /* SDLC/CRC-16 */
 		ReportAbnormalID(0x0719, "SDLC/CRC-16");
 	}
+
+	Printer_SetDTR(chan, (Data & Bit7) != 0);
 
 	{
 		blnr NewTxEnable = (Data & Bit3) != 0;

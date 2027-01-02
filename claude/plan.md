@@ -25,16 +25,14 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 Work to do only; checks and unexplained problems are under "To test or
 investigate".
 
-1. **Later:** networking, CUPS printing. Mini vMac's "extension" mechanism
-   (`src/GLOBGLUE.c`) is the likely way in. Networking is not proven.
+Nothing at present.
 
 ## GUI
 
 Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
 built (see `claude/completed.md`). Do not copy the old frontend's design.
 
-- Hidden until built: Ethernet, tunnelling, port forwarding, real serial
-  ports, CUPS.
+- Hidden until built: real serial ports.
 
 ## To test or investigate
 

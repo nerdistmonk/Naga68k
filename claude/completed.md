@@ -161,6 +161,15 @@ ImageWriter driver on both ports. The printer's answers go back to the Mac (one
 byte a tick, with a receive interrupt), so the driver learns there is a colour
 ribbon: a red folder prints in red from the Finder's Print Directory.
 
+## Print to CUPS (2027-01-02)
+
+As basilisk68k: the pages of a job are sent with `lp`, one job per page, to the
+printer chosen on the Ports tab, then deleted; a page `lp` refuses stays in the
+FileWriter folder. The job ends when the ImageWriter driver drops DTR (WR5);
+a channel reset or quitting also ends it. `lp` runs on its own thread.
+Tested with Print Directory from 608 to a cups-pdf printer (also under ASan),
+and with CUPS stopped (page kept).
+
 ## Speed (2026-12-31)
 
 1 Mac 128K, 2 Mac II (default), 3 IIci, 4 to 6 are 4x, 8x and 16x, 7 all out.

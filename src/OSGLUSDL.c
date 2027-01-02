@@ -4083,8 +4083,12 @@ LOCALPROC ApplySettings(void)
 		int port;
 
 		for (port = 0; port < 2; ++port) {
-			if (Settings_PortIsFileWriter(port)) {
-				Printer_Connect(port, Settings_FileWriterDir());
+			if (Settings_PortIsFileWriter(port)
+				|| Settings_PortIsCups(port))
+			{
+				Printer_Connect(port, Settings_FileWriterDir(),
+					Settings_PortIsCups(port)
+						? Settings_CupsPrinter() : NULL);
 			}
 		}
 	}

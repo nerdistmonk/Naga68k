@@ -21,6 +21,12 @@ real Mac, because every FPU opcode has the same cost (`DeCodeF`,
 FPU is too complicated to slow down arbitrarily. The surcharge that was tried
 is dropped.
 
+## Networking
+
+LocalTalk, Ethernet, tunnelling and port forwarding (2027-01-02, the user's
+call: Naga already goes far beyond Mini vMac's design). Mini vMac's LocalTalk
+chip code is still in `src/SCCEMDEV.c`, switched off (`EmLocalTalk`).
+
 ## Settings from basilisk68k's GUI
 
 Floppy tick, CD-ROM tick and driver, Add CD Drive, extra monitors, refresh rate

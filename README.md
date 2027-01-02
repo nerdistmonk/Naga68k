@@ -28,6 +28,8 @@ Modified in December 2026: cut down to the Linux SDL3 Mac II build, and fixed
   while the Mac runs is a floppy. Disks stay in when the Mac restarts.
 - A port set to FileWriter is an ImageWriter II that saves pages as PNG files,
   by default in `~/MacOS Printouts`. It has a colour ribbon.
+ - A port set to Print to CUPS is the same printer, sending each job to a Linux
+  printer. Pick it under CUPS printer, or use the default one.
 - A gamepad works as the Mac's keyboard and mouse. On the Input tab, pick a
   stick or the D-pad to move the pointer, and remap any control to a key, the
   mouse button or Control-click. Controllers are recognised with
