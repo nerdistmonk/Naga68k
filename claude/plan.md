@@ -34,7 +34,6 @@ built (see `claude/completed.md`). Do not copy the old frontend's design.
 
 ## To test or investigate
 
-- Gamepads: tested only with an SDL virtual pad; try a real one.
 - Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
 - Shared folder on a truly full Linux drive is untested. If neither the folder
   nor the home folder can take a backup, Shut Down still loses the changes.
