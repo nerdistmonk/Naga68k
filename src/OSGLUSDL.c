@@ -999,7 +999,7 @@ LOCALFUNC ui3r SDLKey2MacKeyCode(SDLKey i)
 		case SDLK_F14: /* ? */ break;
 		case SDLK_F15: /* ? */ break;
 
-		case SDLK_NUMLOCK: v = MKC_formac_ForwardDel; break;
+		case SDLK_NUMLOCK: v = MKC_Clear; break;
 		case SDLK_CAPSLOCK: v = MKC_formac_CapsLock; break;
 		case SDLK_SCROLLOCK: v = MKC_ScrollLock; break;
 		case SDLK_RSHIFT: v = MKC_formac_RShift; break;
@@ -1137,8 +1137,8 @@ LOCALFUNC ui3r SDLScan2MacKeyCode(SDL_Scancode i)
 		case SDL_SCANCODE_F11: v = MKC_F11; break;
 		case SDL_SCANCODE_F12: v = MKC_F12; break;
 
-		case SDL_SCANCODE_NUMLOCKCLEAR:
-			v = MKC_formac_ForwardDel; break;
+		case SDL_SCANCODE_DELETE: v = MKC_formac_ForwardDel; break;
+		case SDL_SCANCODE_NUMLOCKCLEAR: v = MKC_Clear; break;
 		case SDL_SCANCODE_CAPSLOCK: v = MKC_formac_CapsLock; break;
 		case SDL_SCANCODE_SCROLLLOCK: v = MKC_ScrollLock; break;
 		case SDL_SCANCODE_RSHIFT: v = MKC_formac_RShift; break;

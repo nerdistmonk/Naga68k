@@ -9,11 +9,12 @@ rm -rf "$BUILD_DIR"
 cmake -S "$ROOT" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$BUILD_DIR" -j"$(nproc)"
 
-# Keep only the executable and the docs.
+# Keep only the executable, the controller database and the docs.
 KEEP=$(mktemp -d)
-mv "$BUILD_DIR/naga68k" "$KEEP/"
+mv "$BUILD_DIR/naga68k" "$BUILD_DIR/gamecontrollerdb.txt" "$KEEP/"
 rm -rf "$BUILD_DIR"
 mkdir "$BUILD_DIR"
-mv "$KEEP/naga68k" "$BUILD_DIR/"
+mv "$KEEP/naga68k" "$KEEP/gamecontrollerdb.txt" "$BUILD_DIR/"
 rmdir "$KEEP"
-cp "$ROOT/README.md" "$ROOT/COPYING.txt" "$BUILD_DIR/"
+cp "$ROOT/README.md" "$ROOT/user-guide.md" "$ROOT/credits.md" \
+	"$ROOT/COPYING.txt" "$BUILD_DIR/"
