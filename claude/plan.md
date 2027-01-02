@@ -56,9 +56,6 @@ Remove `src/OSGLUSDL.c` once the new frontend does what it does.
   Airborne! on either kind, and the ASan build.
 - The ASan build exited with code 1 when closed at the "?" disk after a
   System 6.0.8 Restart (old disk code); the log was lost. Cause unknown.
-- StuffIt Expander 5.5 on 7.5.3 left files with empty data forks
-  (`MacBench_2_0.sit`, the Fortran `.sit`, run at 16x); `unar` on the host
-  unpacks both. Not investigated: could be the emulator.
 - Through the Looking Glass, quit: **parked** (2026-12-31). Use System 4.3:
   its own QUIT and Command+Q both return to the desktop. On System 4.1, QUIT
   bombed (ID 10) once and hung once. Traced: CalcMenuSize on menu 1 (the Apple
