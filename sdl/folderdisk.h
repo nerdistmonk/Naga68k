@@ -21,9 +21,11 @@ bool FolderDisk_Build(FILE *image, const char *folder,
  *  Copies what the Mac changed on the disk back to the folder.  clean says
  *  the Mac ejected it; if not, nothing is renamed or removed and changed
  *  files are saved alongside.  message is set to something to tell the
- *  user, or to an empty string.
+ *  user, or to an empty string.  Returns false if the disk still holds
+ *  changes the folder lacks, so must not be replaced; syncing again
+ *  retries them.
  */
-void FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size);
+bool FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size);
 
 /* the creation date of the disk last built, which the Mac knows it by */
 uint32_t FolderDisk_Created(void);

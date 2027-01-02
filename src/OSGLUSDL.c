@@ -379,22 +379,25 @@ LOCALFUNC MyFilePtr BuildFolderDisk(void)
 	return disk;
 }
 
-LOCALPROC SyncFolderDisk(blnr clean)
+/* false if the disk holds changes the folder lacks */
+LOCALFUNC blnr SyncFolderDisk(blnr clean)
 {
 	char message[1024];
+	blnr done = FolderDisk_Sync(Drives[FolderDrive], clean,
+		message, sizeof(message));
 
-	FolderDisk_Sync(Drives[FolderDrive], clean, message, sizeof(message));
 	FolderWritten = falseblnr;
 	if (message[0] != 0) {
 		Alert_Show(Video_Window(), "Shared folder", message, "OK");
 	}
+
+	return done;
 }
 
 GLOBALOSGLUPROC vSonyMacEjected(tDrive Drive_No)
 {
 	if (Drive_No == FolderDrive) {
-		SyncFolderDisk(trueblnr);
-		FolderStale = trueblnr;
+		FolderStale = SyncFolderDisk(trueblnr);
 	}
 }
 
@@ -420,8 +423,7 @@ GLOBALOSGLUPROC vSonyMacReset(void)
 {
 	if (FolderDrive < NumDrives) {
 		if (FolderWritten) {
-			SyncFolderDisk(falseblnr);
-			FolderStale = trueblnr;
+			FolderStale = SyncFolderDisk(falseblnr);
 		}
 		if (FolderStale) {
 			vSonyRebuild(FolderDrive);
@@ -443,7 +445,7 @@ GLOBALOSGLUFUNC tMacErr vSonyEject(tDrive Drive_No)
 
 	if (Drive_No == FolderDrive) {
 		if (FolderWritten) {
-			SyncFolderDisk(falseblnr);
+			(void) SyncFolderDisk(falseblnr);
 		}
 		FolderDrive = NumDrives;
 		FolderDisk_Free();

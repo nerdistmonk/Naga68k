@@ -4,7 +4,8 @@
  *
  *   foldertest <folder> <image> <clean 0|1> <command that changes the image>
  *
- * builds the disk into <image>, runs the command, then copies back.
+ * builds the disk into <image>, runs the command, then copies back.  A sixth
+ * argument is a command to run before copying back a second time.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,7 +16,7 @@ int main(int argc, char **argv)
 {
 	char message[1024];
 
-	if (argc != 5)
+	if (argc != 5 && argc != 6)
 		return 2;
 	FILE *image = fopen(argv[2], "w+b");
 	if (!image)
@@ -29,12 +30,17 @@ int main(int argc, char **argv)
 	fflush(image);
 	if (system(argv[4]) != 0)
 		printf("command failed\n");
-	FolderDisk_Sync(image, atoi(argv[3]) != 0, message, sizeof message);
+	if (!FolderDisk_Sync(image, atoi(argv[3]) != 0, message,
+		sizeof message))
+		printf("disk kept\n");
 	if (message[0])
 		printf("message: %s\n", message);
+	if (argc == 6 && system(argv[5]) != 0)
+		printf("command failed\n");
 	/* with nothing changed since, a second pass must do nothing */
 	if (atoi(argv[3]) != 0) {
-		FolderDisk_Sync(image, true, message, sizeof message);
+		if (!FolderDisk_Sync(image, true, message, sizeof message))
+			printf("second pass kept disk\n");
 		if (message[0])
 			printf("second pass: %s\n", message);
 	}

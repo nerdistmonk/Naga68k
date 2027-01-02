@@ -194,6 +194,8 @@ whatever Linux holds. Safety rules:
 - Mac deletes go to `.macos/trash/`.
 - Changed on both sides: Linux keeps its file; the Mac's is "name (from Mac)".
 - Erased or unreadable disk: nothing changes; it is saved in `.macos/`.
+- Copy-back fails: the disk is not rebuilt, so ejecting again retries. A copy
+  is saved in `.macos/`, or failing that the home folder.
 - Not ejected (window closed or reset): no deletes or renames.
 
 Resource forks and type/creator are kept in `.macos/meta/`, as basilisk68k

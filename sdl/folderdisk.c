@@ -922,7 +922,8 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 	}
 
 	/* moved or renamed on the Mac: put it where it now belongs */
-	bool arrived = false;
+	bool arrived = false, unmoved = false;
+	bool stored_content = true, stored_info = true;
 	if (staged) {
 		char *to = free_name(rel, false);
 
@@ -935,7 +936,22 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 		} else {
 			free(to);
 			out->failed++;
+			unmoved = true;
+			move_item(staged, "item", disk.folder, was->rel);
 		}
+	} else if (clean && was && !same_place(item, was)) {
+		/* could not be staged; counted then */
+		char *old = join(disk.folder, was->rel);
+
+		unmoved = old && exists(old);
+		free(old);
+	}
+	/* stay under the old name, so that the move is tried again */
+	if (unmoved) {
+		free(rel);
+		free(path);
+		rel = strdup(was->rel);
+		path = rel ? join(disk.folder, rel) : NULL;
 	}
 	if (!path) {
 		free(rel);
@@ -977,13 +993,18 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 			if (made)
 				make_parents(made);
 			present = made && mkdir(made, 0777) == 0;
-			if (!present)
+			if (!present) {
 				out->failed++;
+				stored_content = false;
+			}
 			free(made);
 		}
 		if (info && present && (clean || !was)
 			&& !store(volume, c, target ? target : rel, false, true))
+		{
 			out->failed++;
+			stored_info = false;
+		}
 	} else if (content || info) {
 		bool present = exists(path);
 
@@ -993,9 +1014,10 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 			|| (!was && present)))
 		{
 			target = free_name(rel, true);
-			if (!target)
+			if (!target) {
 				out->failed++;
-			else if (clean)
+				stored_content = false;
+			} else if (clean)
 				out->conflicts++;
 			else
 				out->saved++;
@@ -1007,7 +1029,11 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 			if ((target || !content || clean || !present)
 				&& !store(volume, c, to, content,
 					info || target != NULL))
+			{
 				out->failed++;
+				stored_content = !content;
+				stored_info = false;
+			}
 		}
 	}
 	if (target) {
@@ -1015,6 +1041,10 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 		rel = target;
 	}
 	free(path);
+	c->rel = rel;
+	/* something new which did not arrive is still new next time */
+	if (!was && (!stored_content || (item->dir && !stored_info)))
+		return;
 
 	now->id = item->id;
 	now->parent = item->parent;
@@ -1023,8 +1053,15 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 	memcpy(now->name, item->name, item->name_len);
 	memcpy(now->finfo, item->finfo, 32);
 	now->rel = strdup(rel);
-	if (was && !content && !was_kept) {
-		/* changed on the host only: still differs from the disk */
+	if (was && unmoved) {
+		now->parent = was->parent;
+		now->name_len = was->name_len;
+		memcpy(now->name, was->name, was->name_len);
+	}
+	if (was && !stored_info)
+		memcpy(now->finfo, was->finfo, 32);
+	if (was && (!stored_content || (!content && !was_kept))) {
+		/* not stored, or changed on the host only: still differs */
 		now->data_hash = was->data_hash;
 		now->rsrc_hash = was->rsrc_hash;
 		now->data = was->data;
@@ -1040,7 +1077,6 @@ static void apply(const hfs_volume *volume, change *c, const char *parent_rel,
 			free_places(&p);
 		}
 	}
-	c->rel = rel;
 }
 
 static int depth_of(const hfs_volume *volume, const hfs_item *item,
@@ -1080,7 +1116,7 @@ typedef struct {
  *  area, to be put back under its new name), children before parents.
  */
 static void take_away(const change *changes, size_t count, const bool *taken,
-	char **staged, outcome *out)
+	char **staged, bool *stuck, outcome *out)
 {
 	char when[32];
 	timestamp(when, sizeof when);
@@ -1120,7 +1156,10 @@ static void take_away(const change *changes, size_t count, const bool *taken,
 		{
 			if (!trash || !move_item(disk.folder, e->rel, trash,
 				e->rel))
+			{
 				out->failed++;
+				stuck[j] = true;
+			}
 		}
 		free_places(&p);
 	}
@@ -1146,34 +1185,54 @@ static void remove_staging(size_t index)
 	free(path);
 }
 
-static bool keep_image(FILE *image, char *saved, size_t size)
+static bool copy_image(FILE *image, const char *path)
 {
-	char when[32];
 	uint8_t buffer[16384];
 	size_t n;
-	bool ok = false;
+	FILE *f = fopen(path, "wbx");
 
-	timestamp(when, sizeof when);
-	snprintf(saved, size, "%s/.macos/recovered %s.dsk", disk.folder, when);
-	make_parents(saved);
-	FILE *f = fopen(saved, "wbx");
-	if (f) {
-		rewind(image);
-		ok = true;
-		while (ok && (n = fread(buffer, 1, sizeof buffer, image)) > 0)
-			ok = fwrite(buffer, 1, n, f) == n;
-		ok = fclose(f) == 0 && ok;
-	}
+	if (!f)
+		return false;
+	rewind(image);
+	bool ok = true;
+	while (ok && (n = fread(buffer, 1, sizeof buffer, image)) > 0)
+		ok = fwrite(buffer, 1, n, f) == n;
+	ok = fclose(f) == 0 && ok && !ferror(image);
+	if (!ok)
+		unlink(path);
 	return ok;
 }
 
-void FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size)
+/* saves the whole disk in the folder, or failing that in the home folder */
+static bool keep_image(FILE *image, char *saved, size_t size)
+{
+	char when[32];
+	struct stat st;
+	const char *home = getenv("HOME");
+
+	timestamp(when, sizeof when);
+	/* a folder that has gone is not made again */
+	if (stat(disk.folder, &st) == 0 && S_ISDIR(st.st_mode)) {
+		snprintf(saved, size, "%s/.macos/recovered %s.dsk",
+			disk.folder, when);
+		make_parents(saved);
+		if (copy_image(image, saved))
+			return true;
+	}
+	if (!home)
+		return false;
+	snprintf(saved, size, "%s/Naga68k recovered %s.dsk", home, when);
+	return copy_image(image, saved);
+}
+
+bool FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size)
 {
 	hfs_volume volume;
 	change *changes = NULL;
 	entry_list list = { NULL, 0 };
 	bool *taken = NULL;
 	char **staged = NULL;
+	bool *stuck = NULL;
 	char saved[PATH_MAX];
 	outcome out = { 0, 0, 0 };
 	struct stat st;
@@ -1181,7 +1240,7 @@ void FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size)
 
 	message[0] = 0;
 	if (!disk.folder)
-		return;
+		return true;
 	if (stat(disk.folder, &st) != 0 || !S_ISDIR(st.st_mode)
 		|| !hfs_read(&volume, image))
 		goto unreadable;
@@ -1195,7 +1254,8 @@ void FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size)
 		sizeof *list.entries);
 	taken = calloc(disk.list.count + 1, sizeof *taken);
 	staged = calloc(disk.list.count + 1, sizeof *staged);
-	if (!changes || !list.entries || !taken || !staged) {
+	stuck = calloc(disk.list.count + 1, sizeof *stuck);
+	if (!changes || !list.entries || !taken || !staged || !stuck) {
 		out.failed++;
 		goto done;
 	}
@@ -1220,7 +1280,7 @@ void FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size)
 	qsort(changes, volume.count, sizeof *changes, by_depth);
 	match(changes, volume.count, taken);
 	if (clean)
-		take_away(changes, volume.count, taken, staged, &out);
+		take_away(changes, volume.count, taken, staged, stuck, &out);
 
 	for (size_t i = 0; i < volume.count; i++) {
 		change *c = &changes[i];
@@ -1249,6 +1309,15 @@ void FolderDisk_Sync(FILE *image, bool clean, char *message, size_t size)
 	for (size_t j = 0; j < before; j++)
 		if (staged[j])
 			remove_staging(j);
+	/* still listed, so that deleting it is tried again */
+	for (size_t j = 0; j < before; j++)
+		if (stuck[j]) {
+			list.entries[list.count] = disk.list.entries[j];
+			list.entries[list.count].rel =
+				strdup(disk.list.entries[j].rel);
+			if (list.entries[list.count].rel)
+				list.count++;
+		}
 
 	if (clean) {
 		free_list(&disk.list);
@@ -1261,9 +1330,11 @@ done:
 		bool kept = keep_image(image, saved, sizeof saved);
 
 		snprintf(message, size, "Not everything could be copied back "
-			"to %s.%s%s", disk.folder,
+			"to %s.%s%s%s", disk.folder,
 			kept ? "\n\nThe whole disk was saved as\n" : "",
-			kept ? saved : "");
+			kept ? saved : "",
+			clean ? "\n\nUnless you are shutting down, fix the "
+				"folder and eject the disk again." : "");
 	} else if (out.conflicts) {
 		snprintf(message, size, "%d file(s) changed both here and on "
 			"the Mac.  The Mac's copies are in %s, marked "
@@ -1283,20 +1354,23 @@ done:
 		for (size_t j = 0; j < before; j++)
 			free(staged[j]);
 	free(staged);
+	free(stuck);
 	hfs_close(&volume);
-	return;
+	return !out.failed;
 
 unreadable:
 	free(changes);
 	free(list.entries);
 	free(taken);
 	free(staged);
-	if (stat(disk.folder, &st) == 0
-		&& keep_image(image, saved, sizeof saved))
-		snprintf(message, size, "The shared disk could not be read, so "
-			"%s was left alone.\n\nThe disk was saved as\n%s",
-			disk.folder, saved);
-	else
-		snprintf(message, size, "The shared folder %s could not be "
-			"updated.", disk.folder);
+	free(stuck);
+	bool there = stat(disk.folder, &st) == 0 && S_ISDIR(st.st_mode);
+	bool kept = keep_image(image, saved, sizeof saved);
+	snprintf(message, size, "%s %s %s.%s%s",
+		there ? "The shared disk could not be read, so"
+			: "The shared folder",
+		disk.folder, there ? "was left alone" : "could not be updated",
+		kept ? "\n\nThe disk was saved as\n" : "",
+		kept ? saved : "");
+	return there && kept;
 }

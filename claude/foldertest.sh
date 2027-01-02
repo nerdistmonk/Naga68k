@@ -130,6 +130,44 @@ fresh
 "$work/foldertest" "$work/f" "$work/disk" 1 "dd if=/dev/urandom of='$work/disk' bs=512 seek=4 count=400 conv=notrunc status=none" > "$work/out" 2>&1
 check "damaged disk changes nothing" "[ -e '$work/f/big.bin' ] && [ ! -e '$work/f/.macos/trash' ]"
 
+# copying back fails, then is tried again.  Files stand where folders are
+# needed, which stops even root.
+retry() {	# Linux command to break it, Mac commands, Linux command to fix it
+	printf 'set -e\nhmount "%s" >/dev/null\n%s\nhumount\n%s\n' \
+		"$work/disk" "$2" "$1" > "$work/mac.sh"
+	"$work/foldertest" "$work/f" "$work/disk" 1 "sh $work/mac.sh" "$3" \
+		> "$work/out" 2>&1
+	status=$?
+	check "exit status $status: $(cat "$work/out")" "[ $status = 0 ]"
+	check "failure reported" "grep -q 'disk kept' '$work/out'"
+	check "retry succeeds: $(cat "$work/out")" "! grep -q 'second pass' '$work/out'"
+}
+
+fresh
+echo changed > "$work/new"
+retry "mv '$work/f/Sub' '$work/aside'; : > '$work/f/Sub'" \
+	"hcopy -r '$work/new' ':Sub:keep.txt'; hcopy -r '$work/new' ':Sub:added'
+hmkdir ':Sub:Made'; hcopy -r '$work/new' ':Sub:Made:in'" \
+	"rm '$work/f/Sub' && mv '$work/aside' '$work/f/Sub'"
+check "failed edit retried" "cmp -s '$work/new' '$work/f/Sub/keep.txt'"
+check "failed new file retried" "cmp -s '$work/new' '$work/f/Sub/added'"
+check "failed new folder retried" "cmp -s '$work/new' '$work/f/Sub/Made/in'"
+
+fresh
+retry ": > '$work/f/.macos/trash'" "hdel ':big.bin'" "rm '$work/f/.macos/trash'"
+check "failed delete retried" "[ ! -e '$work/f/big.bin' ] && trashed big.bin"
+
+fresh
+retry ": > '$work/f/.macos/staging'" "hrename ':readme.txt' ':renamed'" \
+	"rm '$work/f/.macos/staging'"
+check "failed rename retried" "[ -e '$work/f/renamed' ] && [ ! -e '$work/f/readme.txt' ]"
+
+# no room in the folder for the backup: it goes in the home folder
+fresh
+mv "$work/f/.macos" "$work/dotmacos"; : > "$work/f/.macos"
+"$work/foldertest" "$work/f" "$work/disk" 1 "hformat -l Blank '$work/disk' >/dev/null && humount" > "$work/out" 2>&1
+check "backup in home folder" "ls '$work'/Naga68k\ recovered*.dsk >/dev/null 2>&1"
+
 cd "$here" || exit 1
 [ $fail = 0 ] && echo "All shared folder checks passed."
 exit $fail
