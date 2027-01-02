@@ -27,6 +27,7 @@ int Settings_DiskCount(void);		/* enabled disks, boot disk first */
 const char *Settings_Disk(int i);
 int Settings_DiskIsFloppy(int i);	/* the Mac may eject it */
 int Settings_DiskIsLocked(int i);	/* the Mac may not write to it */
+const char *Settings_SharedFolder(void);	/* NULL if not set */
 typedef struct {
 	bool swap_opt_cmd;
 	bool never_grab;	/* never capture the mouse */

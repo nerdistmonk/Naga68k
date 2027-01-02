@@ -140,6 +140,11 @@ EXPORTOSGLUFUNC tMacErr vSonyTransfer(blnr IsWrite, ui3p Buffer,
 	tDrive Drive_No, ui5r Sony_Start, ui5r Sony_Count,
 	ui5r *Sony_ActCount);
 EXPORTOSGLUFUNC tMacErr vSonyEject(tDrive Drive_No);
+/* the disk made from a shared folder */
+EXPORTOSGLUPROC vSonyMacEjected(tDrive Drive_No);
+EXPORTOSGLUPROC vSonyMacReset(void);
+EXPORTOSGLUFUNC ui5b vSonyRebuildDate(tDrive Drive_No);
+EXPORTOSGLUPROC vSonyRebuild(tDrive Drive_No);
 EXPORTOSGLUFUNC tMacErr vSonyGetSize(tDrive Drive_No, ui5r *Sony_Count);
 
 EXPORTOSGLUFUNC blnr AnyDiskInserted(void);

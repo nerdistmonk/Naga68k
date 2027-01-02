@@ -46,6 +46,7 @@
 #include "printer.h"
 #include "gamepad.h"
 #include "alert.h"
+#include "folderdisk.h"
 
 #ifdef WantOSGLUSDL
 
@@ -278,6 +279,11 @@ LOCALPROC NativeStrFromCStr(char *r, char *s)
 
 LOCALVAR MyFilePtr Drives[NumDrives]; /* open disk image files */
 
+/* the drive holding the shared folder's disk, NumDrives if there is none */
+LOCALVAR tDrive FolderDrive = NumDrives;
+LOCALVAR blnr FolderWritten = falseblnr; /* not yet copied back */
+LOCALVAR blnr FolderStale = falseblnr; /* the disk needs making again */
+
 LOCALPROC InitDrives(void)
 {
 	/*
@@ -307,6 +313,9 @@ GLOBALOSGLUFUNC tMacErr vSonyTransfer(blnr IsWrite, ui3p Buffer,
 
 	if (MySeek(refnum, Sony_Start, MySeekSet) >= 0) {
 		if (IsWrite) {
+			if (Drive_No == FolderDrive) {
+				FolderWritten = trueblnr;
+			}
 			NewSony_Count = MyFileWrite(Buffer, 1, Sony_Count, refnum);
 		} else {
 			NewSony_Count = MyFileRead(Buffer, 1, Sony_Count, refnum);
@@ -349,6 +358,77 @@ GLOBALOSGLUFUNC tMacErr vSonyGetSize(tDrive Drive_No, ui5r *Sony_Count)
 	return err; /*& figure out what really to return &*/
 }
 
+/* --- the shared folder --- */
+
+LOCALFUNC MyFilePtr BuildFolderDisk(void)
+{
+	char message[1024];
+	MyFilePtr disk = tmpfile();
+
+	if (NULL == disk) {
+		Alert_Show(Video_Window(), "Shared folder",
+			"There is no room for the disk.", "OK");
+	} else if (! FolderDisk_Build(disk, Settings_SharedFolder(),
+		message, sizeof(message)))
+	{
+		Alert_Show(Video_Window(), "Shared folder", message, "OK");
+		MyFileClose(disk);
+		disk = NULL;
+	}
+
+	return disk;
+}
+
+LOCALPROC SyncFolderDisk(blnr clean)
+{
+	char message[1024];
+
+	FolderDisk_Sync(Drives[FolderDrive], clean, message, sizeof(message));
+	FolderWritten = falseblnr;
+	if (message[0] != 0) {
+		Alert_Show(Video_Window(), "Shared folder", message, "OK");
+	}
+}
+
+GLOBALOSGLUPROC vSonyMacEjected(tDrive Drive_No)
+{
+	if (Drive_No == FolderDrive) {
+		SyncFolderDisk(trueblnr);
+		FolderStale = trueblnr;
+	}
+}
+
+GLOBALOSGLUFUNC ui5b vSonyRebuildDate(tDrive Drive_No)
+{
+	return ((Drive_No == FolderDrive) && FolderStale)
+		? FolderDisk_Created() : 0;
+}
+
+/* the old disk stays in the drive if the folder cannot be read */
+GLOBALOSGLUPROC vSonyRebuild(tDrive Drive_No)
+{
+	MyFilePtr disk = BuildFolderDisk();
+
+	if (NULL != disk) {
+		MyFileClose(Drives[Drive_No]);
+		Drives[Drive_No] = disk;
+	}
+	FolderStale = falseblnr;
+}
+
+GLOBALOSGLUPROC vSonyMacReset(void)
+{
+	if (FolderDrive < NumDrives) {
+		if (FolderWritten) {
+			SyncFolderDisk(falseblnr);
+			FolderStale = trueblnr;
+		}
+		if (FolderStale) {
+			vSonyRebuild(FolderDrive);
+		}
+	}
+}
+
 GLOBALOSGLUFUNC tMacErr vSonyEject(tDrive Drive_No)
 {
 	/*
@@ -360,6 +440,14 @@ GLOBALOSGLUFUNC tMacErr vSonyEject(tDrive Drive_No)
 		will do) on failure.
 	*/
 	MyFilePtr refnum = Drives[Drive_No];
+
+	if (Drive_No == FolderDrive) {
+		if (FolderWritten) {
+			SyncFolderDisk(falseblnr);
+		}
+		FolderDrive = NumDrives;
+		FolderDisk_Free();
+	}
 
 	DiskEjectedNotify(Drive_No);
 
@@ -528,6 +616,21 @@ LOCALFUNC blnr LoadInitialImages(void)
 
 		for (i = 1; Sony_InsertIth(i); ++i) {
 			/* stop on first error (including file not found) */
+		}
+	}
+
+	/* after the others, so that it is never the one started from */
+	if (NULL != Settings_SharedFolder()) {
+		tDrive drive;
+
+		if (FirstFreeDisk(&drive)) {
+			MyFilePtr disk = BuildFolderDisk();
+
+			if ((NULL != disk)
+				&& Sony_Insert0(disk, falseblnr, trueblnr))
+			{
+				FolderDrive = drive;
+			}
 		}
 	}
 

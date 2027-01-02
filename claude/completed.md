@@ -181,3 +181,22 @@ instead of being drawn on the Mac's screen. A missing or short ROM offers only
 Quit, so a ROM can no longer be dropped on the window. ROM checksum messages
 cannot appear while `CheckRomCheckSum` is 0.
 
+## Shared folder (2027-01-02)
+
+A Linux folder appears as an ejectable HFS floppy named after it ("Add
+Folder..." in the disks pane, or `folder /path` in the settings). It is built
+at startup, sized to its contents plus 100MB, up to 6000 items and under 2GB.
+Code: `sdl/hfs.c` (writes and reads HFS), `sdl/folderdisk.c` (copy-back).
+
+Changes reach Linux only on eject or Shut Down; the disk then comes back with
+whatever Linux holds. Safety rules:
+
+- Mac deletes go to `.macos/trash/`.
+- Changed on both sides: Linux keeps its file; the Mac's is "name (from Mac)".
+- Erased or unreadable disk: nothing changes; it is saved in `.macos/`.
+- Not ejected (window closed or reset): no deletes or renames.
+
+Resource forks and type/creator are kept in `.macos/meta/`, as basilisk68k
+does. Checked on System 6.0.8 (mount, Duplicate, Trash, eject, reinsert with a
+new Linux file, Shut Down) and by `sh claude/foldertest.sh`.
+

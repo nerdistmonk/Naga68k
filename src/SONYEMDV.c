@@ -505,10 +505,46 @@ LOCALVAR ui4r DelayUntilNextInsert;
 
 LOCALVAR CPTR MountCallBack = 0;
 
+/*
+	Whether the Mac still knows a volume by this creation date, as it
+	does after ejecting a disk without putting it away.
+*/
+LOCALFUNC blnr MacHasVolume(ui5b created)
+{
+	CPTR p = get_vm_long(0x0358); /* first in the VCB queue */
+	int i;
+
+	for (i = 0; (i < 64) && (p != 0) && (p != (CPTR)0xFFFFFFFF); ++i) {
+		if (get_vm_long(p + 10) == created) {
+			return trueblnr;
+		}
+		p = get_vm_long(p);
+	}
+
+	return falseblnr;
+}
+
+/* a shared folder is read afresh before its disk goes back in */
+LOCALPROC RebuildHeldDisks(void)
+{
+	tDrive i;
+
+	for (i = 0; i < NumDrives; ++i) {
+		if ((vSonyHeldMask & ((ui5b)1 << i)) != 0) {
+			ui5b created = vSonyRebuildDate(i);
+
+			if ((created != 0) && ! MacHasVolume(created)) {
+				vSonyRebuild(i);
+			}
+		}
+	}
+}
+
 /* This checks to see if a disk (image) has been inserted */
 GLOBALPROC Sony_Update (void)
 {
 	if ((ReinsertWait != 0) && (0 == --ReinsertWait)) {
+		RebuildHeldDisks();
 		vSonyHeldMask = 0;
 	}
 
@@ -608,6 +644,7 @@ LOCALFUNC tMacErr Drive_Eject(tDrive Drive_No)
 		} else {
 			vSonyHeldMask |= ((ui5b)1 << Drive_No);
 			ReinsertWait = ReinsertDelay;
+			vSonyMacEjected(Drive_No);
 		}
 	}
 
@@ -648,6 +685,7 @@ GLOBALPROC Sony_UnmountAllDisks(void)
 	vSonyMountedMask = 0;
 	vSonyHeldMask = 0;
 	ReinsertWait = 0;
+	vSonyMacReset();
 }
 
 GLOBALPROC Sony_Reset(void)

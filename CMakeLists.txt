@@ -32,7 +32,8 @@ add_library(gui STATIC src/imgui/imgui.cpp src/imgui/imgui_draw.cpp
   src/imgui/backends/imgui_impl_sdl3.cpp
   src/imgui/backends/imgui_impl_sdlrenderer3.cpp
   sdl/imgui_app.cpp sdl/settings.cpp sdl/video.c sdl/printer.cpp
-  sdl/filewriter.cpp sdl/gamepad.cpp sdl/gamepad_ui.cpp)
+  sdl/filewriter.cpp sdl/gamepad.cpp sdl/gamepad_ui.cpp
+  sdl/hfs.c sdl/folderdisk.c)
 # SDL's controller database, found beside the executable
 configure_file(sdl/gamecontrollerdb.txt gamecontrollerdb.txt COPYONLY)
 target_include_directories(gui PRIVATE src/imgui src/imgui/backends)

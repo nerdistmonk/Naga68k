@@ -25,24 +25,25 @@ sizes and so on) must leave the stock Mac II behaviour as the default.
 Work to do only; checks and unexplained problems are under "To test or
 investigate".
 
-1. **Later:** shared folders (basilisk68k's ExtFS, no 24-bit support today),
-   networking, CUPS printing. Mini vMac's "extension" mechanism
-   (`src/GLOBGLUE.c`) is the likely way in. Neither sharing nor networking is
-   proven.
+1. **Later:** networking, CUPS printing. Mini vMac's "extension" mechanism
+   (`src/GLOBGLUE.c`) is the likely way in. Networking is not proven.
 
 ## GUI
 
 Like basilisk68k's (`src/SDL/` there). The settings window and Mac window are
 built (see `claude/completed.md`). Do not copy the old frontend's design.
 
-- Hidden until built: Add Folder (needs sharing), Ethernet, tunnelling, port
-  forwarding, real serial ports, CUPS.
+- Hidden until built: Ethernet, tunnelling, port forwarding, real serial
+  ports, CUPS.
 
 ## To test or investigate
 
 - Gamepads: tested only with an SDL virtual pad; try a real one.
 - Mouse wheel page mode is untested (nothing on the test disk uses Page keys).
 - Check that Naga rests between frames when idle.
+- Shared folder, not yet tried on a real Mac: the folder chooser opened by
+  "Add Folder...", File > Eject (disk left greyed), the warning pop-ups, and
+  System 4.3.
 - Disks, not yet tried: the **Floppy** tick box itself in the settings window
   (the saved setting works), a dropped image, a floppy with no startup files,
   Airborne! on either kind, and the ASan build.
@@ -109,8 +110,8 @@ Nothing outside the repositories survives a session.
 3. FS-UAE source: unpack `fs-uae-main.tar.bz2` from MonkDevKit. It is the only
    reference for CPU and FPU behaviour.
 4. SDL 3.4.22 from `libsdl-org/SDL`, installed to `/opt/sdl3`.
-5. Test packages: `xvfb xdotool imagemagick hfsutils binutils-m68k-linux-gnu`,
-   and a user `macemutest`.
+5. Test packages: `xvfb xdotool imagemagick hfsutils hfsprogs
+   binutils-m68k-linux-gnu`, and a user `macemutest`.
 6. Ask the user to upload: `MacII.ROM`, a System 6.0.8 startup floppy image,
    and as needed the System 4.3 disks, Through the Looking Glass, *Inside
    Macintosh* Volume V and *Designing Cards and Drivers*. None of these go in

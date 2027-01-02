@@ -79,6 +79,7 @@ static int ram_choice = 2;
 static const char *const port_names[] = { "None", "FileWriter" };
 static int port_choice[2] = { 0, 0 };	/* modem, printer */
 static std::string filewriter_dir;
+static std::string shared_folder;	/* shown to the Mac as a disk */
 
 /*
  *  A keycode file has one "<SDL scancode> <Mac keycode>" pair per line, as for
@@ -183,6 +184,8 @@ static void load_settings(void)
 			port_choice[1] = atoi(value) != 0;
 		} else if (!strcmp(line, "filewriterdir")) {
 			filewriter_dir = value;
+		} else if (!strcmp(line, "folder")) {
+			shared_folder = value;
 		} else if (!strcmp(line, "autoslow")) {
 			auto_slow = atoi(value) != 0;
 		} else if (!strcmp(line, "showsettings")) {
@@ -231,6 +234,8 @@ static bool save_settings(void)
 	fprintf(f, "modemport %d\nprinterport %d\n", port_choice[0], port_choice[1]);
 	if (!filewriter_dir.empty())
 		fprintf(f, "filewriterdir %s\n", filewriter_dir.c_str());
+	if (!shared_folder.empty())
+		fprintf(f, "folder %s\n", shared_folder.c_str());
 	if (!keycode_file.empty())
 		fprintf(f, "keycodefile %s\n", keycode_file.c_str());
 	for (const volume_t &v : volumes)
@@ -445,6 +450,20 @@ static void draw_volumes_pane(void)
 		selected_volume = -1;
 	}
 	ImGui::EndDisabled();
+
+	ImGui::SameLine();
+	if (ImGui::Button("Add Folder...", ImVec2(120 * scale, 0))) {
+		imgui_browse_open(IMGUI_BROWSE_SELECT_FOLDER, "Shared folder",
+			shared_folder.empty() ? NULL : shared_folder.c_str(),
+			"Select",
+			[](const std::string &path) { shared_folder = path; });
+	}
+	if (!shared_folder.empty()) {
+		ImGui::Text("Shared folder: %s", shared_folder.c_str());
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Remove##folder"))
+			shared_folder.clear();
+	}
 
 	int enabled = (int)std::count_if(volumes.begin(), volumes.end(),
 		[](const volume_t &v) { return v.on; });
@@ -798,6 +817,11 @@ int Settings_DiskIsFloppy(int i)
 int Settings_DiskIsLocked(int i)
 {
 	return boot_locked[i];
+}
+
+const char *Settings_SharedFolder(void)
+{
+	return shared_folder.empty() ? NULL : shared_folder.c_str();
 }
 
 int Settings_Speed(void)
