@@ -716,8 +716,9 @@ static bool draw_frame(void *)
 				draw_shortcuts();
 			if (ImGui::MenuItem("About Naga68k"))
 				imgui_message_box("About Naga68k",
-					"A 24-bit Macintosh II emulator for Linux, "
-					"cut down from Mini vMac. GNU GPL version 2.", "Close");
+					"24-Bit Macintosh II emulator for Linux. "
+					"Designed by nerdistmonk and programmed by Claude. "
+					"Licensed under GPL2. (Version 1.0)", "Close");
 			ImGui::EndMenu();
 		}
 		ImGui::EndMenuBar();
