@@ -43,3 +43,4 @@ their work appeared.
   Ken McLeod, Nate H, Tavis Palmer, Roy Prins, Egon A. Rath and Dave Vasilevsky.
 - **nerdistmonk (R.Shaklfrd)**: design of Naga68k, and the FileWriter printer.
 - **Claude (Anthropic)**: programming of Naga68k.
+- **korkman** of Emaculation forums for providing the appimage version of naga68k.
